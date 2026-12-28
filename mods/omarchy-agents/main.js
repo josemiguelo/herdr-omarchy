@@ -6,7 +6,7 @@ import { ScrollRail } from "./scroll-rail.js";
 import { View, div, image, svg } from "gpui-kit";
 import { requestClose } from "./close.js";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, home } from "herdr";
+import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, layoutOptions, home } from "herdr";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -200,7 +200,7 @@ export default class Agents extends View {
       .pl(39)
       .pr(8)
       .rounded(0)
-      .h(24)
+      .h(30)
       .flex_none()
       .gap(0)
       .items_center()
@@ -349,6 +349,9 @@ export default class Agents extends View {
       if (detail.get(a.address) == null && seen[`${place(a)}\u0000`] > 1 && !isProgram(a, label(a))) detail.set(a.address, label(a));
     }
 
+    const opts = layoutOptions();
+    const borderW = { thin: 1, normal: 2, thick: 3 }[opts?.borders] ?? 2;
+    const radius = opts?.corners === "rounded" ? 6 : 0;
     const row = (a, i, subs = []) => {
       const pic = icon(a.program, 16, t.foreground);
       const more = detail.get(a.address);
@@ -364,13 +367,12 @@ export default class Agents extends View {
           .flex()
           .items_center()
           .justify_center()
-          .rounded(0)
-          .border(1)
+          .rounded(radius)
           .text_size(11)
           .font_bold()
           .tooltip([label(a), more, a.address].filter(Boolean).join(" \u00b7 "))
-          .when(a.focused, (el) => el.bg(t.foreground + "2e").border_color(t.foreground + "40"))
-          .when(!a.focused, (el) => el.border_color(t.border).hover((s) => s.bg(t.foreground + "14").border_color(t.foreground + "40")))
+          .when(a.focused, (el) => el.bg(t.background).border(borderW).border_color(t.accent))
+          .when(!a.focused, (el) => el.border(1).border_color(t.border).hover((s) => s.bg(t.foreground + "14").border_color(t.foreground + "40")))
           .on_click(() => run("pane.focus", { pane: a.pane }))
           .child(pic ?? div().text_color(t.muted).child(String(i + 1)))
           .when(Boolean(corner), (el) => el.child(corner));
@@ -410,16 +412,14 @@ export default class Agents extends View {
         .tooltip([name, also !== name ? also : null, a.address].filter(Boolean).join(" · "))
         .relative()
         .px(squeezed ? 6 : 8)
-        .h(26)
+        .h(32)
         .flex_none()
-        .rounded(0)
-        .border(1)
-        .border_color(t.foreground + "00")
+        .rounded(radius)
         .items_center()
         .gap(squeezed ? 5 : 8)
-        .when(a.focused, (el) => el.bg(t.foreground + "2e").child(div().absolute().left(-1).top(-1).bottom(-1).w(2).bg(t.accent)))
+        .when(a.focused, (el) => el.bg(t.background).border(borderW).border_color(t.accent))
         .cursor_pointer()
-        .when(!a.focused, (el) => el.hover((s) => s.bg(t.foreground + "14").border_color(t.foreground + "40")))
+        .when(!a.focused, (el) => el.border(1).border_color(t.foreground + "00").hover((s) => s.bg(t.foreground + "14").border_color(t.foreground + "40")))
         .on_hover((on, cx) => {
           if (on) this.hovered = a.address;
           else if (this.hovered === a.address) this.hovered = null;

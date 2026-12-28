@@ -30,7 +30,7 @@ function place(s, ps) {
   const tabs = new Set((s.tabs ?? []).map((c) => c.id));
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
-const rowHeight = ({ tree }) => (tree ? 24 : 26);
+const rowHeight = ({ tree }) => (tree ? 30 : 32);
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
 const base = (path) => path.replace(/\/+$/, "").split("/").pop();
 // Changes made outside Herdr (an editor's save, a commit in another app): looked
@@ -291,7 +291,7 @@ export default class Spaces extends View {
       return layout === "loading" || (!layout && this.machines.some(k => k.name === m && k.state === "connected"))
         || spaces().some(s => (s.machine ?? null) === m && !this.shown.has(s.id));
     };
-    const loadingRow = m => div().id(`machine-loading-${m ?? "local"}`).h(26).flex_none().px(8).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
+    const loadingRow = m => div().id(`machine-loading-${m ?? "local"}`).h(32).flex_none().px(8).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
     if (!remote.length) return loading(null) && !rows.length ? [loadingRow(null)] : rows.map(draw);
     const machineNames = [null, ...remote];
     return machineNames.flatMap((m) => {
@@ -322,7 +322,7 @@ export default class Spaces extends View {
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child("+")))
           .child(div().size(6).rounded(0).flex_none().bg(connected ? t.ansi2 : t.dim))
           .child(svg(`mods/omarchy-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()));
-      const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(26).flex_none().px(8).gap(7).items_center().rounded(0)
+      const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(32).flex_none().px(8).gap(7).items_center().rounded(0)
         .text_size(12).text_color(t.dim).hover(s => s.bg(t.foreground + "14").text_color(t.foreground))
         .on_click(() => run("space.new", { machine: m ?? "" }))
         .child(svg("mods/omarchy-chrome/plus.svg").size(12)).when(!collapsed, el => el.child("New space there"));
@@ -387,6 +387,9 @@ export default class Spaces extends View {
 
   row({ w, i, g, tree }, t) {
     const on = w.active;
+    const opts = layoutOptions();
+    const borderW = { thin: 1, normal: 2, thick: 3 }[opts?.borders] ?? 2;
+    const radius = opts?.corners === "rounded" ? 6 : 0;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     return v_flex()
       .relative()
@@ -395,12 +398,9 @@ export default class Spaces extends View {
       .h(rowHeight({ tree }))
       .flex_none()
       .justify_center()
-      .rounded(0)
-      .border(1)
-      .border_color(t.foreground + "00")
-      .when(on, (el) => el.bg(t.foreground + "2e"))
-      .when(!on, (el) => el.hover((s) => s.bg(t.foreground + "14").border_color(t.foreground + "40")))
-      .when(on, (el) => el.child(div().absolute().left(-1).top(-1).bottom(-1).w(2).bg(t.accent)))
+      .rounded(radius)
+      .when(on, (el) => el.bg(t.background).border(borderW).border_color(t.accent))
+      .when(!on, (el) => el.border(1).border_color(t.foreground + "00").hover((s) => s.bg(t.foreground + "14").border_color(t.foreground + "40")))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
         div().absolute().left(0).right(0).h(2).bg(t.accent)
@@ -441,7 +441,7 @@ export default class Spaces extends View {
           .gap(8)
           .items_center()
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/omarchy-chrome/branch.svg").size(13).text_color(t.dim)))
-          .when(!tree, el => el.child(h_flex().size(16).flex_none().rounded(0).items_center().justify_center().text_size(10.5).font_bold()
+          .when(!tree, el => el.child(h_flex().size(16).flex_none().rounded(radius > 0 ? 4 : 0).items_center().justify_center().text_size(10.5).font_bold()
             .when(on, el => el.bg(t.accent).text_color(t.accent_foreground))
             .when(!on, el => el.border(1).border_color(t.border).text_color(t.dim))
             .child(String(i + 1))))
@@ -456,6 +456,7 @@ export default class Spaces extends View {
   // The 44px rail: a square badge like the wide row's, status as a corner square.
   compact({ w, i }, t) {
     const on = w.active;
+    const radius = layoutOptions()?.corners === "rounded" ? 6 : 0;
     return div()
       .id(`space-${w.id}`)
       .relative()
@@ -464,7 +465,7 @@ export default class Spaces extends View {
       .flex()
       .items_center()
       .justify_center()
-      .rounded(0)
+      .rounded(radius)
       .border(1)
       .text_size(12)
       .font_bold()

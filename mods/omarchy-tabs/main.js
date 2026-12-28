@@ -5,7 +5,7 @@ import { h_flex } from "gpui-base";
 import { syncNames } from "./names.js";
 import { requestClose } from "./close.js";
 import { renderPaneHeader } from "./pane.js";
-import { spaces, panes, terminals, props, run, openOverlay, theme, shared, setShared, layout, exec, readTextFile, home, appHome, nextCommand, notify, settings } from "herdr";
+import { spaces, panes, terminals, props, run, openOverlay, theme, shared, setShared, layout, layoutOptions, exec, readTextFile, home, appHome, nextCommand, notify, settings } from "herdr";
 import { resumeCommand, argvOf } from "./reopen.js";
 import { jump } from "./jump.js";
 
@@ -180,6 +180,9 @@ export default class Tabs extends View {
     };
     const stop = (_e, cx) => cx.stop_propagation();
     const f = t.foreground, idle = f + "0a", hov = f + "14", sel = f + "2e";
+    const opts = layoutOptions();
+    const borderW = { thin: 1, normal: 2, thick: 3 }[opts?.borders] ?? 2;
+    const outerRadius = opts?.corners === "rounded" ? 8 : 0;
     const allPanes = panes(), allTerminals = terminals();
     // The keys for tab.select:1 to 9 count only the tabs that aren't settled.
     const numbered = shown.filter(c => !c.settled);
@@ -210,12 +213,13 @@ export default class Tabs extends View {
       const icons = (c.active ? tabA : tabW) < TAB_ICONS ? [] : (multi ? programs.slice(0, 3) : [program]).filter(p => p?.icon);
       // Compact tabs: they share the strip and shrink toward TAB_MIN before it scrolls.
       // The status word lives in the hover balloon; the tab keeps only its dot or spinner.
-      return h_flex().id(`tab-${c.id}`).w(c.active ? tabA : tabW).flex_none().h_full().px(8).gap(6).rounded(0).items_center().text_size(12)
+      return h_flex().id(`tab-${c.id}`).w(c.active ? tabA : tabW).flex_none().px(8).gap(6).items_center().text_size(12)
         .tooltip([name, detail, tabPanes.map(p => p.terminal).filter(Boolean).join(", ")].filter(Boolean).join("\n"))
         // The close button shows on the active tab and on the one under the pointer.
         .on_hover((over, cx) => { if (over) this.overTab = c.id; else if (this.overTab === c.id) this.overTab = null; cx.notify(); })
-        // Matches the pane's focus frame.
-        .when(c.active, el => el.border_2().border_color(t.accent)).when(!c.active, el => el.border_r(1).border_color(t.border))
+        // Matches the pane's focus frame: the active tab draws the outer border itself.
+        .when(c.active, el => el.h_full().rounded(outerRadius).border(borderW).border_color(t.accent))
+        .when(!c.active, el => el.self_stretch().my(borderW).when(i === 0, e => e.ml(borderW)).rounded(0).when(!shown[i + 1]?.active, e => e.border_r(1).border_color(t.border)))
         .bg(c.active ? t.background : idle).text_color(c.active ? t.foreground : t.muted)
         .hover(s => s.bg(c.active ? t.background : hov))
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) runOmarchy("tab.rename", { id: c.id }); })
@@ -230,7 +234,7 @@ export default class Tabs extends View {
         .child(div().flex_1().min_w(0).truncate().child(c.zoomed ? `${name} Z` : name))
         .when(c.status === "working", el => el.child(svg("mods/omarchy-tabs/icons/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(6).rounded(0).bg(t[c.status])))
-        .when(c.active || this.overTab === c.id, el => el.child(div().id(`close-${c.id}`).flex_none().p(2).rounded(0).text_color(t.dim).hover(s => s.bg(hov).text_color(t.foreground)).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); requestClose("tab.close", { id: c.id }); }).child(svg("mods/omarchy-tabs/icons/close.svg").size(14))));
+        .when(c.active || this.overTab === c.id, el => el.child(div().id(`close-${c.id}`).flex_none().p(2).rounded(outerRadius > 0 ? 3 : 0).text_color(t.dim).hover(s => s.bg(hov).text_color(t.foreground)).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); requestClose("tab.close", { id: c.id }); }).child(svg("mods/omarchy-tabs/icons/close.svg").size(14))));
     };
     const root = layout();
     const panel = find(root, "panel"), body = find(root, "panel-body");
@@ -255,15 +259,17 @@ export default class Tabs extends View {
           else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
         }).child(svg(icon).size(14)).child(label);
     };
-    return h_flex().id("tab-strip").size_full().min_w(0).gap(0).items_center().bg(t.chrome).on_size_change(measure("strip"))
+    return h_flex().id("tab-strip").relative().size_full().min_w(0).gap(0).items_stretch().bg(t.chrome).rounded(outerRadius).overflow_hidden().on_size_change(measure("strip"))
       .on_mouse_up("left", () => { this.pressed = null; })
       .on_scroll_wheel(e => { if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next"); })
-      .child(h_flex().id("tab-scroll").max_w((shown.length - 1) * tabW + tabA).flex_shrink(1).min_w(0).h_full().items_center().gap(0).overflow_x_scrollbar().children(shown.map(item)))
-      .child(div().id("tab-new").h_full().w(36).flex_none().flex().items_center().justify_center().rounded(0).border_r(1).border_color(t.border).bg(idle).text_color(t.dim)
+      // The bar's own outer frame sits behind the tabs so the active tab's accent frame replaces it on the outside edge.
+      .child(div().absolute().inset_0().rounded(outerRadius).border(borderW).border_color(t.border))
+      .child(h_flex().id("tab-scroll").max_w((shown.length - 1) * tabW + tabA + (shown[0]?.active ? 0 : borderW)).flex_shrink(1).min_w(0).h_full().items_stretch().gap(0).overflow_x_scrollbar().children(shown.map(item)))
+      .child(div().id("tab-new").self_stretch().my(borderW).w(36).flex_none().flex().items_center().justify_center().rounded(0).border_r(1).border_color(t.border).bg(idle).text_color(t.dim)
         .hover(s => s.bg(hov).text_color(t.foreground)).on_mouse_down("left", stop)
         .on_click(() => run("tab.new", { space: space?.id })).child("+"))
       .child(div().flex_1())
-      .child(h_flex().id("tab-panels").h_full().gap(0).items_center().flex_none().on_size_change(measure("panels"))
+      .child(h_flex().id("tab-panels").h_full().py(borderW).pr(borderW).gap(0).items_center().flex_none().on_size_change(measure("panels"))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/omarchy-tabs/icons/files.svg")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/omarchy-tabs/icons/changes.svg")))
       .when(enabled.includes("graph"), el => el.child(panelButton("graph", "Graph", "mods/omarchy-tabs/icons/graph.svg"))));

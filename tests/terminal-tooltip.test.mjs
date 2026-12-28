@@ -25,7 +25,7 @@ test('agent rows render local IDs and remote addresses, keeping the expanded rem
   for (const collapsed of [false, true]) {
     for (const address of ['t7', 'vps/t7']) {
       const result = render('agents', 'const row = (a, i, subs = []) => {', '\n    };', {
-        agent: { address, space_name: 'Build' }, collapsed, t: {}, detail: new Map(),
+        agent: { address, space_name: 'Build' }, collapsed, borderW: 2, radius: 6, t: {}, detail: new Map(),
         icon: () => null, label: () => 'Build', place: () => 'Build', room: () => 100,
         since: () => null, status: () => null, squeezed: false, byPriority: false,
       }, '}; row(agent, 0);');
@@ -56,7 +56,7 @@ test('tab hover shows all terminal panes but not mod panes or panes in other tab
 test('a tab shows the number tab.select reaches it by: settled tabs are not counted, and there is none past nine', () => {
   const shown = [...Array(11)].map((_, i) => ({ id: `t${i}`, name: 'x', settled: i === 1 }));
   const numbers = shown.map((c) => render('tabs', 'const numbered = ', '        .when(icons.length > 0', {
-    c, shown, tabA: 190, tabW: 190, TAB_ICONS: 100, t: {}, idle: '', hov: '', allPanes: [{ tab: c.id, terminal: 't7', title: '' }], allTerminals: [], shared: () => null,
+    c, shown, tabA: 190, tabW: 190, TAB_ICONS: 100, borderW: 2, outerRadius: 8, t: {}, idle: '', hov: '', allPanes: [{ tab: c.id, terminal: 't7', title: '' }], allTerminals: [], shared: () => null,
   }, '}; item(c, 0);').children.find((x) => /^\d+$/.test(x)) ?? null);
   assert.deepEqual(numbers, ['1', null, '2', '3', '4', '5', '6', '7', '8', '9', null]);
 });
