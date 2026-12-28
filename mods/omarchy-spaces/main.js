@@ -39,6 +39,7 @@ const FALLBACK = 60000;
 
 // A space speaks up only when something in it needs you.
 export function tone(t, status) {
+  if (status === "working") return t.ansi14 ?? t.working;
   return t[status] ?? t.unknown;
 }
 

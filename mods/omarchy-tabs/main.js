@@ -13,6 +13,8 @@ import { jump } from "./jump.js";
 const CLOSED = "omarchy-tabs.closed";
 // Tab width range in px: full width when there is room, down to about a pinned-tab size.
 const TAB_MAX = 190, TAB_MIN = 84, TAB_ICONS = 120, TAB_ACTIVE = 150;
+// A working agent: bars that rise and fall, matching omarchy-agents.
+const BARS = ["▂▅▃", "▃▇▅", "▅▄▇", "▇▂▅", "▅▃▂", "▃▅▃"];
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -232,7 +234,7 @@ export default class Tabs extends View {
         .when(number >= 1 && number <= 9, el => el.child(div().flex_none().text_size(10).text_color(t.dim).child(`${number}`)))
         .when(icons.length > 0, el => el.child(h_flex().flex_none().gap(6).children(icons.map(p => p.tint ? svg(p.icon).size(14).text_color(t.muted) : image(p.icon).size(14)))))
         .child(div().flex_1().min_w(0).truncate().child(c.zoomed ? `${name} Z` : name))
-        .when(c.status === "working", el => el.child(svg("mods/omarchy-tabs/icons/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
+        .when(c.status === "working", el => el.child(div().w(24).flex_none().flex().justify_center().font_family("JetBrains Mono").text_size(11).text_color(t.ansi14 ?? t.working).frames(BARS, 160)))
         .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(6).rounded(0).bg(t[c.status])))
         .when(c.active || this.overTab === c.id, el => el.child(div().id(`close-${c.id}`).flex_none().p(2).rounded(outerRadius > 0 ? 3 : 0).text_color(t.dim).hover(s => s.bg(hov).text_color(t.foreground)).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); requestClose("tab.close", { id: c.id }); }).child(svg("mods/omarchy-tabs/icons/close.svg").size(14))));
     };

@@ -67,6 +67,10 @@ const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[
 const SECTION = { 4: "needs you", 3: "done", 2: "working", 1: "idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
 
+function statusColor(t, status) {
+  return status === "working" ? t.ansi14 : t[status];
+}
+
 function duration(ms) {
   const m = Math.floor(ms / 60000);
   if (m < 1) return "<1m";
@@ -218,7 +222,7 @@ export default class Agents extends View {
         .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(0))))
       .when(Boolean(pic), el => el.child(div().mr(8).child(pic)))
       .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
-      .child(this.status(t, { status: st }, compact))
+      .when(st !== "idle", el => el.child(this.status(t, { status: st }, compact)))
       .when(this.hovered === k.address || this.arming === k.address, (el) => el.child(this.closer(t, k.address, st)));
   }
 
@@ -254,13 +258,11 @@ export default class Agents extends View {
 
   // compact: a ! for blocked where a header already says "Needs you".
   status(t, a, compact = false) {
-    const color = t[a.status] ?? t.dim;
-    if (a.status === "working") return div().w(24).flex_none().flex().justify_center().font_family("JetBrains Mono").text_size(11).text_color(t.working).frames(BARS, 160);
+    if (a.status === "working") return div().w(24).flex_none().flex().justify_center().font_family("JetBrains Mono").text_size(11).text_color(statusColor(t, a.status)).frames(BARS, 160);
     if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(0).bg(t.blocked + "26").text_size(10.5).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
     if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(0).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
-    // Idle: a hollow square; done: a filled one.
-    if (a.status === "idle") return div().size(7).mx(3).flex_none().rounded(0).border(1).border_color(t.idle ?? t.dim);
-    return div().size(7).mx(3).flex_none().rounded(0).bg(a.status === "done" ? color : t.dim + "00");
+    if (a.status === "done") return svg("mods/omarchy-chrome/check.svg").size(13).flex_none().text_color(t.done);
+    return div().size(7).mx(3).flex_none().rounded(0).bg(t.dim + "00");
   }
 
   render(cx) {
@@ -307,7 +309,7 @@ export default class Agents extends View {
         .items_center()
         .rounded(0)
         .text_size(11)
-        .text_color(open ? t.dim : (t[top] ?? t.dim))
+        .text_color(open ? t.dim : (statusColor(t, top) ?? t.dim))
         .cursor_pointer()
         .hover((s) => s.bg(t.foreground + "14").text_color(t.foreground))
         .on_click((_e, cx) => {
@@ -358,7 +360,7 @@ export default class Agents extends View {
       // The 44px rail: the program's icon in a square, status as a corner square ("!" when it needs you).
       if (collapsed) {
         const corner = a.status === "blocked" ? div().absolute().top(1).right(1).size(11).bg(t.blocked).text_size(8.5).font_bold().text_color(t.background).flex().items_center().justify_center().child("!")
-          : ["working", "done", "idle"].includes(a.status) ? div().absolute().top(2).right(2).size(5).when(a.status === "idle", (d) => d.border(1).border_color(t.idle ?? t.dim)).when(a.status !== "idle", (d) => d.bg(t[a.status] ?? t.dim)) : null;
+          : ["working", "done"].includes(a.status) ? div().absolute().top(2).right(2).size(5).bg(statusColor(t, a.status) ?? t.dim) : null;
         return div()
           .id(`ag-${a.address}`)
           .relative()
@@ -439,7 +441,7 @@ export default class Agents extends View {
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))
         .when(Boolean(when) && !squeezed, el => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - when))))
-        .child(this.status(t, a, byPriority && !isPinned))
+        .when(a.status !== "idle", el => el.child(this.status(t, a, byPriority && !isPinned)))
         .when(this.hovered === a.address || this.arming === a.address, el => el.child(this.closer(t, a.address, a.status)));
     };
 
@@ -472,7 +474,7 @@ export default class Agents extends View {
           open ? this.folded.add(g.id) : this.folded.delete(g.id);
           cx.notify();
         })
-        .child(div().truncate().text_color(t[g.status] ?? t.dim).child((g.label ?? "").toLowerCase()))
+        .child(div().truncate().text_color(statusColor(t, g.status) ?? t.dim).child((g.label ?? "").toLowerCase()))
         .when(byPriority || !open, (el) => el.child(div().text_color(t.dim).child(String(g.members.length))))
         .child(div().flex_1())
         .when(!open, (el) => el
