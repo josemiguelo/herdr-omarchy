@@ -4,7 +4,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { agents, exec, focused, home, panes, terminals, shared, setShared, props, openOverlay, settings, theme } from "herdr";
 
 import { PROVIDERS, sourcesFor, fetchUsage } from "./providers.js";
-import { clock, pace, resets, resetsAt, resetsShort, wedge } from "./time.js";
+import { clock, pace, resets, timeLeft, wedge } from "./time.js";
 
 const MOD = "omarchy-ai-usage";
 const keyOf = id => `${MOD}.${id}`;
@@ -255,16 +255,15 @@ export default class AiUsage extends View {
         .when(Boolean(s.model), el => el.child(div().w(112).flex_none().truncate().font_semibold().text_color(stale ? t.dim : t.foreground).child(s.model)))
         .when(Boolean(s.note) || !ws.length, el => el.child(div().text_color(t.dim).child(s.note ?? (u?.error ? "no data" : u?.fetched ? "no limits" : "…"))))
         .children(ws.map(w => h_flex().gap(4).items_center().flex_none()
-          .child(div().text_color(t.dim).child(w.short))
           .child(div().w(70).child(meter(w, stale, t, 5)))
           .child(div().w(28).text_color(stale ? t.dim : w.used >= 80 ? color(w, stale, t) : t.muted).child(`${w.used}%`))
-          .child(div().w(78).flex_none().whitespace_nowrap().text_size(11).text_color(!stale && w.used >= 80 ? color(w, stale, t) : t.dim).child(`↻ ${resetsShort(w)}`))));
+          .child(div().w(78).flex_none().whitespace_nowrap().text_size(11).text_color(!stale && w.used >= 80 ? color(w, stale, t) : t.dim).child(timeLeft(w)))));
     });
     return this.clickable(this.shell(h_flex())).pl(12).pr(8).gap(12).text_size(11.8).child(v_flex().gap(2).children(rows));
   }
 
-  // The icon, then each window (5h, 7d) as its label, a pie of what's used, the percent and when
-  // it resets: the time, or the day. Hovering one tells it in full; the popup has the rest.
+  // The icon, then each window (5 hours, then 7 days) as a pie of what's used, the percent and
+  // what's left until it resets. Hovering one tells which it is and when that is; the popup has the rest.
   compact() {
     const t = theme(), list = inBar(), idle = shared(SHOWN)?.idle;
     const segs = list.map(s => {
@@ -274,10 +273,9 @@ export default class AiUsage extends View {
       const win = (w) => {
         const c = color(w, stale, t, s);
         return h_flex().id(`usage-${s.id}-${w.short}`).gap(4).items_center().flex_none().tooltip(`${w.long}: ${resets(w)}`)
-          .child(div().whitespace_nowrap().text_color(t.dim).child(w.short))
           .child(pie(w, c, t, 13))
           .child(div().whitespace_nowrap().text_color(stale || w.used >= 80 ? c : t.muted).child(`${w.used}%`))
-          .when(Boolean(w.resets_at), el => el.child(div().whitespace_nowrap().text_size(10).text_color(t.dim).child(resetsAt(w))));
+          .when(Boolean(w.resets_at), el => el.child(div().whitespace_nowrap().text_size(10).text_color(t.dim).child(timeLeft(w))));
       };
       return h_flex().gap(6).items_center().flex_none()
         .child(this.icon(s, 12, stale))
