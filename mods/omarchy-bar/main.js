@@ -1,8 +1,7 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, theme, run, exec, window, props, layout, shared, setShared, focused, home, nextCommand, settings, watchFolder } from "herdr";
+import { spaces, theme, run, window, props, layout, shared, setShared, focused, home, nextCommand, settings, watchFolder } from "herdr";
 import { matchWallpaper, nextWallpaper, desktopDirectory, setZoomBorder, ZOOM_BORDER } from "./wallpaper.js";
-import { BROWSER } from "./browser.js";
 
 const own = (el) => el.on_mouse_down("left", (_e, cx) => cx.stop_propagation());
 
@@ -22,10 +21,6 @@ function toggleSidebar() {
   if (!narrow) setShared("sidebar.width", width);
   setShared("sidebar.collapsed", !narrow);
   run("layout.resize", { id: "sidebar", px: narrow ? (shared("sidebar.width") ?? 268) : window()?.platform === "macos" ? 76 : 44 });
-}
-
-function openBrowser() {
-  exec(BROWSER[0], BROWSER.slice(1)).catch(() => null);
 }
 
 export default class OmarchyBar extends View {
@@ -115,9 +110,6 @@ export default class OmarchyBar extends View {
       .child(own(div().id("sidebar-toggle").flex_none().w(30).h_full().flex().items_center().justify_center().cursor_pointer().text_color(t.dim)
         .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click(toggleSidebar)
         .child(svg("mods/omarchy-chrome/sidebar.svg").size(14))))
-      .child(own(div().id("browser").flex_none().w(30).h_full().flex().items_center().justify_center().cursor_pointer().text_color(t.dim)
-        .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click(openBrowser)
-        .child(svg("mods/omarchy-bar/globe.svg").size(14))))
       .child(own(div().id("search").flex_none().w(30).h_full().flex().items_center().justify_center().cursor_pointer().text_color(t.dim)
         .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click(() => run("mod.open", { name: "omarchy-picker" }))
         .child(svg("mods/omarchy-chrome/search.svg").size(14))))

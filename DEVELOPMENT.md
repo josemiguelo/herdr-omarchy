@@ -28,7 +28,6 @@ Each folder under `mods/` is a self-contained Herdr mod, with its own copy of ev
 | Keybindings list and editor | `mods/omarchy-keys/main.js` |
 | Changing keys: conflicts, switching off, undo | `mods/omarchy-keys/bind.js` |
 | Key shown next to a palette entry | `mods/omarchy-palette/key-of.js` |
-| Browser button: the Ghostty and terminal-browser command | `mods/omarchy-bar/browser.js` |
 | Notifications (layout root `toast`) | `mods/omarchy-toast/main.js` |
 | Terminal right-click menu (layout root `terminal_menu`), space and tab menus | `mods/omarchy-menu/main.js` |
 | Go-to picker (search button, palette) | `mods/omarchy-picker/main.js` |
@@ -56,15 +55,6 @@ Settings > Layout draws whatever `options` in the shown layout declares, grouped
 ## Changing keys
 
 Herdr runs a bound key before a mod sees it. While a key is being changed, `omarchy-keys` therefore adds a `mod:omarchy-keys` section to `keys.json` that sends every bound key to the dialog, and removes it afterwards. A key is switched off by binding it to `terminal`, not by deleting it, because installing adds missing keys back.
-
-## Browser
-
-The Browser button in the top bar starts [terminal-browser](https://terminal-browser.com/) on DuckDuckGo in a new Ghostty window, through the login shell. Herdr's terminal drops the page image for single frames, so the page flickers in a Herdr tab. Ghostty shows it correctly. The layout does not install these programs. Without both, the button opens the default browser with `xdg-open`. To install them on Ubuntu:
-
-```sh
-curl -fsSL https://terminal-browser.sh/install | bash
-sudo snap install ghostty --classic
-```
 
 ## Shared Omarchy UI
 

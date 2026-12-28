@@ -9,7 +9,7 @@ The Omarchy desktop, rebuilt inside Herdr: flat, square, bordered tiles floating
 Top to bottom, left to right. Sizes are logical px at zoom 1. Colors below are the `tokyo-night` theme's; the layout uses `omarchy`, the one Omarchy writes for its current theme; every color is a theme name, so the other 22 themes recolor everything.
 
 - **Top bar** (`topbar`, 30px, `chrome` `#16161e`, drags the window):
-  - **Left** (weight 3; weight 1 under 1024px): a 2x2 grid menu icon in `accent` `#7aa2f7` (opens the palette), then three flat 30px buttons in `dim`: sidebar toggle, browser (a globe: a detached Ghostty window running `terminal-browser https://duckduckgo.com` through the person's shell, or the default browser if either program is missing) and search. No space numbers: the sidebar lists the spaces. After a `│` separator come the current space name, the focused terminal's folder when it differs, its branch and `@machine` when remote.
+  - **Left** (weight 3; weight 1 under 1024px): a 2x2 grid menu icon in `accent` `#7aa2f7` (opens the palette), then two flat 30px buttons in `dim`: sidebar toggle and search. No space numbers: the sidebar lists the spaces. After a `│` separator come the current space name, the focused terminal's folder when it differs, its branch and `@machine` when remote.
   - **AI usage** (weight 2.5; weight 2 under 1024px; content right-aligned, against the window buttons): one segment per agent provider visible in the current tab: the program icon, then each of its first two windows (5h and 7d for Claude and Codex) as a 13px pie filled clockwise by the share used, its % and the time left until it resets, as Omarchy's agents panel puts it ("◔ 51% 2h 30m  ◔ 24% 3d 4h"); hovering one tells which it is and when that is. Segments are split by the bar's own `│` divider in `border`. No segment shows an account's name or plan (Pi's shows its model). The popup names each Claude profile: the label `settings.json`'s optional `claude_labels` gives its folder (`{ "~/.claude": "Work" }`), else the organization in the profile's `.claude.json` (`~/.claude.json` for `~/.claude`, else `<dir>/.claude.json`) such as "Flexspring", "Personal" for a personal account's "<email>'s Organization", else the folder name after `.claude-`, capitalized. Each bar fills in its provider's brand color, taken from Herdr's program icons: Claude `#D97757`, Codex `#7A9DFF`, Copilot `#a371f7`. It turns amber `#ffb347` at 80% or more and red `#ff5d6c` at 95% or more. Agents without a usage API show "no usage API" in `dim`.
   - **Right** (90px, or 0 when the window has no buttons of its own): minimize, maximize/restore, close, as flat 30px square buttons. Close turns `blocked` on hover.
 - **Desk** (row, 10px padding and 10px gaps, the theme's wallpaper from `backgrounds/omarchy/<theme>/` shows through):
@@ -75,7 +75,6 @@ Top to bottom, left to right. Sizes are logical px at zoom 1. Colors below are t
   - Direct usage calls only the providers' own hosts: `api.anthropic.com`, `chatgpt.com`, `api.github.com`, `api.kimi.com` (or `api.kimi.ai`). On Linux it reads `/proc/*/environ` to match each terminal to its Claude config directory.
   - `omarchy-spaces` and `omarchy-changes` run `git`.
   - The graph in `omarchy-changes` runs `git`, `find` and `env` (Manygit's fetch-all), and reads files in the repo for diffs.
-  - `omarchy-bar` starts Ghostty with `terminal-browser` through the person's shell (`setsid -f $SHELL -lc`) for its browser button, and falls back to `xdg-open` if either is missing. To get both: https://terminal-browser.com/ and https://ghostty.org/.
 - **Herdr screen copies**: the palette, Settings, toast, menu, picker and add-machine copies won't follow Herdr updates to its own screens and mods. Re-copy `frame/palette`, `frame/settings` and the shipped `toast`, `menu`, `picker` and `machine-add` and reapply `rounded(0)` after a big update.
 - **Fixed widths**: a fresh build tends to get these wrong.
   - `bar-right` is as wide as its buttons, so the usage block ends against them; `bar-left` takes the rest.
@@ -88,7 +87,7 @@ Top to bottom, left to right. Sizes are logical px at zoom 1. Colors below are t
 ## Done when
 
 - `npm test` passes (file icons, diff and Git row) and `herdr-app check mods/<name>` passes for every mod under `mods/`, and `herdr-app status` shows `"errors": []` with `layout: "omarchy"`.
-- The top bar is one 30px row: grid icon, sidebar, browser and search buttons, the space name, then usage segments right-aligned with a small pie for each window, and the three window buttons. Nothing is cut off at 1920px wide.
+- The top bar is one 30px row: grid icon, sidebar and search buttons, the space name, then usage segments right-aligned with a small pie for each window, and the three window buttons. Nothing is cut off at 1920px wide.
 - Spaces, agents and the footer are three separate bordered tiles with the wallpaper visible between them.
 - A tab with a Codex and a Claude pane shows both icons and a session title, never "Codex" or "Claude Code", and the usage meter shows a Claude and a Codex segment.
 - In a non-Git space the Changes button is missing, and in a Git repo it is back.
