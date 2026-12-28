@@ -21,6 +21,7 @@ test('installs, and keeps what is the person\'s', async () => {
   await install(app);
   const keys = JSON.parse(await readFile(at('keys.json'), 'utf8'));
   assert.equal(keys.global.a, 'x');
+  assert.equal(keys.global['ctrl-shift-s'], 'mod.open:scratch');
   assert.equal(keys['layout:omarchy']['super-k'], 'mine');
   assert.equal(keys['layout:omarchy']['ctrl-shift-p'], 'mod.open:omarchy-palette');
   assert.ok(await stat(at('mods/omarchy-bar/main.js')));

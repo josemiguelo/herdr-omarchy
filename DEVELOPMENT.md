@@ -32,6 +32,7 @@ Each folder under `mods/` is a self-contained Herdr mod, with its own copy of ev
 | Notifications (layout root `toast`) | `mods/omarchy-toast/main.js` |
 | Terminal right-click menu (layout root `terminal_menu`), space and tab menus | `mods/omarchy-menu/main.js` |
 | Go-to picker (search button, palette) | `mods/omarchy-picker/main.js` |
+| Scratch terminal: the shell and dialog, its title bar | `mods/scratch/main.js`, `mods/scratch-bar/main.js` |
 | Add a machine dialog | `mods/omarchy-machine-add/main.js` |
 | Theme switcher and its previews | `mods/omarchy-themes/main.js`, `mods/omarchy-themes/previews/` |
 

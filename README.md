@@ -66,7 +66,7 @@ It copies the layout, mods, themes and wallpapers to `~/.config/herdr-app`, remo
 
 ## Keys
 
-These keys work only in the Omarchy layout. They follow Omarchy: its Herdr keymap and its desktop keys. Keys that GNOME already uses are left out. `super-k` lists every key.
+`ctrl-shift-s` (`cmd-shift-s` on macOS) opens or closes the scratch terminal, in every layout. The keys below work only in the Omarchy layout. They follow Omarchy: its Herdr keymap and its desktop keys. Keys that GNOME already uses are left out. `super-k` lists every key.
 
 | Key | Action |
 | --- | --- |

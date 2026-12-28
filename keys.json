@@ -1,4 +1,8 @@
 {
+  "global": {
+    "ctrl-shift-s": "mod.open:scratch",
+    "cmd-shift-s": "mod.open:scratch"
+  },
   "layout:omarchy": {
     "f2": "omarchy-dialog.rename-tab",
     "shift-f2": "omarchy-dialog.rename-space",
