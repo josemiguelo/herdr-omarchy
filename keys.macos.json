@@ -1,0 +1,16 @@
+{
+  "global": {
+    "cmd-ctrl-shift-s": "mod.open:scratch"
+  },
+  "layout:omarchy": {
+    "cmd-,": "mod.open:omarchy-settings",
+    "cmd-shift-p": "mod.open:omarchy-palette",
+    "cmd-p": "mod.open:omarchy-picker",
+    "cmd-/": "mod.open:omarchy-keys",
+    "cmd-shift-/": "mod.open:omarchy-keys",
+    "cmd-w": "omarchy-close.tab",
+    "cmd-shift-w": "omarchy-close.pane",
+    "cmd-ctrl-t": "mod.open:omarchy-themes",
+    "cmd-ctrl-w": "omarchy-bar.next-wallpaper"
+  }
+}

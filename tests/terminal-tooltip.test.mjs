@@ -53,7 +53,7 @@ test('tab hover shows all terminal panes but not mod panes or panes in other tab
   assert.doesNotMatch(label, /null|undefined|vps\/t9/);
 });
 
-test('a tab shows the number alt-1..9 reaches it by: settled tabs are not counted, and there is none past nine', () => {
+test('a tab shows the number tab.select reaches it by: settled tabs are not counted, and there is none past nine', () => {
   const shown = [...Array(11)].map((_, i) => ({ id: `t${i}`, name: 'x', settled: i === 1 }));
   const numbers = shown.map((c) => render('tabs', 'const numbered = ', '        .when(icons.length > 0', {
     c, shown, tabA: 190, tabW: 190, TAB_ICONS: 100, t: {}, idle: '', hov: '', allPanes: [{ tab: c.id, terminal: 't7', title: '' }], allTerminals: [], shared: () => null,

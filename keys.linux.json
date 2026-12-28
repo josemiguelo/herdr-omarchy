@@ -1,0 +1,5 @@
+{
+  "global": {
+    "ctrl-alt-shift-s": "mod.open:scratch"
+  }
+}

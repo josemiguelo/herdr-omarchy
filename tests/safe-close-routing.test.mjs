@@ -6,9 +6,11 @@ test('Omarchy owns the close coordinator and overrides pane/tab close keys', () 
   const layout = JSON.parse(read('layouts/omarchy.json'));
   assert.ok(layout.children.some(block => block.content?.mod === 'omarchy-close'));
   const keys = JSON.parse(read('keys.json'))['layout:omarchy'];
-  assert.equal(keys['super-w'], 'omarchy-close.pane');
   assert.equal(keys['ctrl-shift-w'], 'omarchy-close.tab');
   assert.equal(keys['ctrl-shift-x'], 'omarchy-close.pane');
+  const mac = JSON.parse(read('keys.macos.json'))['layout:omarchy'];
+  assert.equal(mac['cmd-w'], 'omarchy-close.tab');
+  assert.equal(mac['cmd-shift-w'], 'omarchy-close.pane');
 });
 test('every Omarchy close surface uses the coordinator', () => {
   for (const name of ['tabs', 'pane', 'agents', 'menu', 'palette']) {

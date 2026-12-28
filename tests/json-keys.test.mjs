@@ -11,7 +11,7 @@ def once(pairs):
     twice = {k for k in keys if keys.count(k) > 1}
     assert not twice, f'{path}: {twice}'
     return dict(pairs)
-for path in [Path('keys.json'), *Path('layouts').glob('*.json'), *Path('mods').rglob('*.json'), *Path('themes').glob('*.json')]:
+for path in [*Path('.').glob('keys*.json'), *Path('layouts').glob('*.json'), *Path('mods').rglob('*.json'), *Path('themes').glob('*.json')]:
     json.loads(path.read_text(), object_pairs_hook=once)
 `]);
 });

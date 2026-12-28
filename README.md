@@ -21,12 +21,12 @@ The Omarchy desktop, rebuilt inside Herdr. Your terminals and coding agents sit 
 
 ## Highlights
 
-- **Agents at a glance.** The sidebar lists every agent with its live status: working, needs you, done or idle. Tabs show each agent's icon, what it works on and a spinner while it runs. `alt-shift-up` and `alt-shift-down` step through every agent, and `alt-shift-left` and `alt-shift-right` jump to the next tab where one is working or waiting on you.
+- **Agents at a glance.** The sidebar lists every agent with its live status: working, needs you, done or idle. Tabs show each agent's icon, what it works on and a spinner while it runs. `alt-shift-left` and `alt-shift-right` jump to the next tab where one is working or waiting on you.
 - **AI usage in the top bar.** The 5-hour and 7-day quotas of the agents on screen sit at the right of the bar, each with a small pie in its provider's color and the time left until it resets (`2h 30m`, `3d 4h`), as in Omarchy's agents panel; the 5-hour one comes first. Hover one for its name and when that is. The bar never shows an account's name or plan; the popup names each Claude profile. Antigravity shows the 5-hour and weekly limits of the model group `agy` is set to. Claude, Codex and Antigravity are always there, on screen or not (Claude and Codex once you have signed in): the `always` list in the `ai-usage` block's `content.props` in `layouts/omarchy.json` (`claude`, `codex`, `antigravity`). Click for every window.
 - **Closed a tab by mistake? Bring it back.** `ctrl-alt-shift-t` reopens the last closed tab in the same place, with the same splits and sizes. Claude, Codex and pi come back in their own conversations, with their flags and profiles.
 - **Git without leaving the window.** The side panel shows your changes with a diff (wrap long lines, drag the split), commits, pushes, pulls, stashes and switches or creates branches. One click opens the full commit graph, with branch lanes, labels and right-click menus for checkout, merge, rebase, reset and tags.
-- **Omarchy's themes and wallpapers.** Every Omarchy theme ships with all of its wallpapers. The theme switcher is Omarchy 4's: big desktop previews, left and right to choose. A theme brings its own wallpaper, and `super-ctrl-w` cycles them. Light themes switch Herdr to light mode, dark ones back to dark. On Omarchy, Herdr follows the desktop wallpaper instead, including custom backgrounds; the wallpaper keys advance the desktop too. On Ubuntu (GNOME) and Windows, turn on Settings > Look > Desktop wallpaper to do the same; the wallpaper keys then leave your desktop alone. macOS keeps the theme wallpapers. Without an available desktop wallpaper, bundled theme wallpapers still work.
-- **Omarchy's keys.** The layout uses Omarchy's own keys wherever GNOME leaves them free. `super-k` lists every key in plain English, grouped by type (spaces, tabs, panes, agents and more). Click a group to fold it, and the fold stays. The keys that came with the layout are set apart.
+- **Omarchy's themes and wallpapers.** Every Omarchy theme ships with all of its wallpapers. The theme switcher is Omarchy 4's: big desktop previews, left and right to choose. A theme brings its own wallpaper, and `cmd-ctrl-w` cycles them on a Mac. Light themes switch Herdr to light mode, dark ones back to dark. On Omarchy, Herdr follows the desktop wallpaper instead, including custom backgrounds; the desktop's wallpaper keys change both. On Ubuntu (GNOME) and Windows, turn on Settings > Look > Desktop wallpaper to do the same. macOS keeps the theme wallpapers. Without an available desktop wallpaper, bundled theme wallpapers still work.
+- **Every key in one place.** `ctrl-?` lists every key in plain English, grouped by type (spaces, tabs, panes, agents and more). Click a group to fold it, and the fold stays. The keys that came with the layout are set apart.
 - **Made to be changed.** Settings > Layout sets the spacing, bar height, borders, corners and which parts show; **More room** shrinks everything around your terminals at once. Settings > Terminal sets line height, letter spacing, scroll speed, contrast and more. Click any key in the Keybindings list to change it, switch it off or undo.
 - **Square dialogs that match.** The command palette, Settings, the go-to picker, notifications, right-click menus and a Keybindings list all share the same look.
 
@@ -44,7 +44,7 @@ This reads only `~/.local/state/omarchy/agents/usage/codex.json`, maintained by 
 
 - **Top bar**: the menu, sidebar and search buttons and the current space on the left; AI usage and the window buttons on the right.
 - **Sidebar**: spaces and agents with their status. Hover a space or an agent to close it with its × button. One with an agent working or waiting on you asks for a second click. Resize the sidebar, or fold it into an icon rail. A space with a working agent moves to the top; turn off Auto-pin sessions under Settings > Look to keep the list stable. The footer opens Settings, Keybindings and Add machine.
-- **Tabs**: the number that goes to each one (`alt-1` to `alt-9`), agent icons, what each one works on, its status, and a close button on hover.
+- **Tabs**: the number of the key that goes to each one (Herdr's go to tab 1 to 9), agent icons, what each one works on, its status, and a close button on hover.
 - **Side panel**: Files with colored icons, and Changes with the commit graph inside it.
 - **Themes**: every Omarchy color theme, each with its wallpapers.
 
@@ -56,7 +56,7 @@ With Herdr open, from the repo:
 npm run install-layout
 ```
 
-It copies the layout, mods, themes and wallpapers to `~/.config/herdr-app`, removes files this repo no longer has from its own mods, and adds the keys you don't have yet. Run it again after a change. On Omarchy the layout uses the `omarchy` theme, which follows the desktop's; anywhere else, Catppuccin Latte in light mode and Catppuccin in dark. The layout file is copied only the first time, because Herdr writes your wallpaper and sizes to it: `npm run install-layout -- --layout` replaces it. `-- --check` only says whether an install would change something. Then `herdr-app do layout.switch --name omarchy` shows it; `ctrl-shift-l` changes between layouts.
+It copies the layout, mods, themes and wallpapers to `~/.config/herdr-app`, removes files this repo no longer has from its own mods, adds the keys you don't have yet, and removes the ones an earlier version added that you haven't changed. Run it again after a change. On Omarchy the layout uses the `omarchy` theme, which follows the desktop's; anywhere else, Catppuccin Latte in light mode and Catppuccin in dark. The layout file is copied only the first time, because Herdr writes your wallpaper and sizes to it: `npm run install-layout -- --layout` replaces it. `-- --check` only says whether an install would change something. Then `herdr-app do layout.switch --name omarchy` shows it; `ctrl-shift-l` changes between layouts.
 
 > [!NOTE]
 > Some mods use the network or run programs:
@@ -65,32 +65,24 @@ It copies the layout, mods, themes and wallpapers to `~/.config/herdr-app`, remo
 
 ## Keys
 
-`ctrl-shift-s` (`cmd-shift-s` on macOS) opens or closes the scratch terminal, in every layout. The keys below work only in the Omarchy layout. They follow Omarchy: its Herdr keymap and its desktop keys. Keys that GNOME already uses are left out. `super-k` lists every key.
+`ctrl-alt-shift-s` (`cmd-ctrl-shift-s` on macOS) opens or closes the scratch terminal, in every layout. The keys below work only in the Omarchy layout. Every other key is Herdr's own, or yours: the layout takes none that a shell, an editor or the desktop needs.
 
-| Key | Action |
-| --- | --- |
-| `alt-1` … `alt-9` | Go to tab 1 to 9 |
-| `alt-left` / `alt-right` | Previous / next tab |
-| `alt-up` / `alt-down` | Previous / next space |
-| `alt-shift-left` / `alt-shift-right` | Previous / next tab with a working or blocked agent; every tab when no other has one |
-| `alt-shift-up` / `alt-shift-down` | Previous / next agent |
-| `ctrl-left` / `ctrl-right` / `ctrl-up` / `ctrl-down` | Move between panes |
-| `super-return` | New terminal |
-| `ctrl-alt-shift-t` | Reopen the last closed tab, with its agents resumed |
-| `super-w` | Close the pane |
-| `super-f` | Zoom the pane |
-| `super-c` / `super-v` | Copy / paste |
-| `super-alt-space` | Open the command palette (also `ctrl-shift-p`) |
-| `super-shift-space` | Show or hide the top bar |
-| `super-k` | Show every key binding |
-| `super-ctrl-t` or `super-ctrl-shift-space` | Pick a theme |
-| `super-ctrl-w` or `super-ctrl-space` | Change to the theme's next wallpaper |
-| `ctrl-,` or `cmd-,` | Open Settings |
-| `ctrl-shift-l` | Change to a different layout |
+| Key | On macOS also | Action |
+| --- | --- | --- |
+| `alt-shift-left` / `alt-shift-right` | | Previous / next tab with a working or blocked agent; every tab when no other has one |
+| `ctrl-alt-shift-t` | | Reopen the last closed tab, with its agents resumed |
+| `ctrl-shift-w` | `cmd-w` | Close the tab. The last one leaves a new shell, so the space stays |
+| `ctrl-shift-x` or `alt-escape` | `cmd-shift-w` | Close the pane, the same way |
+| `f2` / `shift-f2` | | Rename the tab / space |
+| `ctrl-shift-p` | `cmd-shift-p` | Open the command palette |
+| `ctrl-shift-k` | `cmd-p` | Go to a tab, space or agent |
+| `ctrl-?` | `cmd-/` | Show every key binding |
+| `ctrl-,` | `cmd-,` | Open Settings |
+| | `cmd-ctrl-t` | Pick a theme |
+| | `cmd-ctrl-w` | Change to the theme's next wallpaper |
 
 To change a key, open the Keybindings list, click the key and press the new one. Herdr tells you when another action already uses it. Installing again keeps your keys.
 
-Left out because GNOME uses them: Omarchy Herdr's `ctrl-space` prefix (input method), `alt-esc` (cycle windows), `ctrl-alt-arrows` and `ctrl-alt-shift-arrows` (workspaces). Herdr's own `alt-h/j/k/l` still move between panes.
 
 ## What is inside
 
@@ -102,7 +94,8 @@ The repo has the same structure as a Herdr home folder:
 | `mods/` | One folder for each mod. Each mod installs on its own, with its own icons. It includes the layout's own notifications, terminal menu, go-to picker and add-machine dialog. |
 | `themes/` | The Omarchy color themes |
 | `backgrounds/omarchy/` | The wallpapers of each theme |
-| `keys.json` | The layout keys |
+| `keys.json`, `keys.linux.json`, `keys.macos.json` | The layout keys, and the ones only Linux or a Mac gets |
+| `keys.removed.json` | Keys it had before, which installing removes |
 | `RECIPE.md` | The full brief. An agent can build the layout again from it. |
 
 ## Development

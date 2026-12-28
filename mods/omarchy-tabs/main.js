@@ -181,7 +181,7 @@ export default class Tabs extends View {
     const stop = (_e, cx) => cx.stop_propagation();
     const f = t.foreground, idle = f + "0a", hov = f + "14", sel = f + "2e";
     const allPanes = panes(), allTerminals = terminals();
-    // alt-1 to alt-9 (tab.select) count only the tabs that aren't settled.
+    // The keys for tab.select:1 to 9 count only the tabs that aren't settled.
     const numbered = shown.filter(c => !c.settled);
     const item = (c, i) => {
       const number = numbered.indexOf(c) + 1;

@@ -1,6 +1,8 @@
 // Copies the layout to Herdr's folder (~/.config/herdr-app, or $HERDR_APP_HOME). Only files that
 // differ are written, so unchanged mods don't reload. In this repo's own mods, files it no longer
-// has are removed. Keys are added, never replaced. The layout file, which Herdr also writes (the
+// has are removed. Keys are added, never replaced: keys.json's everywhere, and
+// keys.macos.json's on a Mac or keys.linux.json's on Linux.
+// The keys it no longer has (keys.removed.json) go, unless they do something else by now. The layout file, which Herdr also writes (the
 // wallpaper, sizes), is copied the first time only, or with --layout, which keeps the wallpaper.
 // --check writes nothing, and exits 1 when an install would.
 // Its theme is `omarchy`, which Omarchy makes from the desktop's; anywhere else, Catppuccin.
@@ -38,7 +40,11 @@ async function copy(rel) {
 if ((await read(path.join(app, 'keys.json'))) === null) throw new Error(`no ${app}/keys.json: open Herdr once, it writes it`);
 const keysFile = path.join(app, 'keys.json');
 const theirs = JSON.parse(await readFile(keysFile, 'utf8'));
-const ours = JSON.parse(await readFile(path.join(root, 'keys.json'), 'utf8'));
+const repoKeys = async (name) => Object.entries(JSON.parse(await readFile(path.join(root, name), 'utf8')))
+  .flatMap(([section, keys]) => Object.entries(keys).map(([key, action]) => ({ section, key, action })));
+const OWN_KEYS = { darwin: 'keys.macos.json', linux: 'keys.linux.json' }[process.platform];
+if (!OWN_KEYS) throw new Error(`no keys for ${process.platform}: this installs on Linux and macOS`);
+const ours = [...await repoKeys('keys.json'), ...await repoKeys(OWN_KEYS)];
 
 for (const mod of await readdir(path.join(root, 'mods'))) {
   const have = new Set(await files(path.join(root, 'mods', mod)));
@@ -53,16 +59,19 @@ for (const mod of await readdir(path.join(root, 'mods'))) {
 for (const dir of ['themes', 'backgrounds/omarchy']) for (const f of await files(path.join(root, dir))) await copy(path.join(dir, f));
 await copy('layouts/omarchy.svg');
 
-let added = 0;
-for (const [section, keys] of Object.entries(ours)) {
-  theirs[section] ??= {};
-  for (const [key, action] of Object.entries(keys)) {
-    if (key in theirs[section]) continue;
-    theirs[section][key] = action;
-    added++;
-  }
+let added = 0, dropped = 0;
+for (const { section, key, action } of await repoKeys('keys.removed.json')) {
+  if (theirs[section]?.[key] !== action || ours.some((k) => k.section === section && k.key === key)) continue;
+  delete theirs[section][key];
+  dropped++;
 }
-if (added && !check) await writeFile(keysFile, `${JSON.stringify(theirs, null, 2)}\n`);
+for (const { section, key, action } of ours) {
+  theirs[section] ??= {};
+  if (key in theirs[section]) continue;
+  theirs[section][key] = action;
+  added++;
+}
+if (added + dropped && !check) await writeFile(keysFile, `${JSON.stringify(theirs, null, 2)}\n`);
 
 // Last, once the mods it names are there.
 const layout = 'layouts/omarchy.json';
@@ -85,5 +94,5 @@ if (shown === null || process.argv.includes('--layout')) {
     }
   }
 }
-console.log(`${app}: ${check ? 'would have ' : ''}${written} files written, ${removed} removed, ${added} keys added`);
-if (check && written + removed + added) process.exitCode = 1;
+console.log(`${app}: ${check ? 'would have ' : ''}${written} files written, ${removed} removed, ${added} keys added, ${dropped} keys removed`);
+if (check && written + removed + added + dropped) process.exitCode = 1;
