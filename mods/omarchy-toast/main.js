@@ -9,10 +9,23 @@ import { props, closeOverlay, run, theme } from "herdr";
 
 const DOT = { error: "blocked", warning: "working", success: "done", info: "accent" };
 
+// Herdr's errors for a key like alt-9 or ctrl-9 with no tab or space there: nothing to tell.
+// A key's title has its number: "tab.select:9 failed".
+const silent = (p) => {
+  const what = /^(tab|space)\.select(:\d+)? failed$/.exec(p.title ?? "")?.[1];
+  return p.level === "error" && Boolean(what) && p.body === `no such ${what}`;
+};
+
 export default class Toast extends View {
+  init(_props, cx) {
+    const p = props() ?? {};
+    if (silent(p)) cx.spawn(async () => closeOverlay(p.overlay));
+  }
+
   render(cx) {
     const t = theme();
     const p = props() ?? {};
+    if (silent(p)) return div();
     const color = t[DOT[p.level] ?? "accent"];
     const login = /^([a-z0-9][a-z0-9_.-]{0,31}) needs login; run hc machine login \1$/.exec(p.body ?? "");
     const command = login ? `hc machine login ${login[1]}` : null;
