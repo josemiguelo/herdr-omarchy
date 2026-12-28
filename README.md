@@ -44,7 +44,7 @@ This reads only `~/.local/state/omarchy/agents/usage/codex.json`, maintained by 
 
 - **Top bar**: the menu, sidebar and search buttons and the current space on the left; AI usage and the window buttons on the right.
 - **Sidebar**: spaces and agents with their status. Hover a space or an agent to close it with its × button. One with an agent working or waiting on you asks for a second click. Resize the sidebar, or fold it into an icon rail. A space with a working agent moves to the top; turn off Auto-pin sessions under Settings > Look to keep the list stable. The footer opens Settings, Keybindings and Add machine.
-- **Tabs**: agent icons, what each one works on, its status, and a close button on hover.
+- **Tabs**: the number that goes to each one (`alt-1` to `alt-9`), agent icons, what each one works on, its status, and a close button on hover.
 - **Side panel**: Files with colored icons, and Changes with the commit graph inside it.
 - **Themes**: every Omarchy color theme, each with its wallpapers.
 

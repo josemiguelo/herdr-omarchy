@@ -45,10 +45,18 @@ test('tab hover shows all terminal panes but not mod panes or panes in other tab
   const context = {
     c: { id: 'tab', name: '1' }, tabA: 190, tabW: 190, TAB_ICONS: 100,
     allPanes: [address('vps/t7'), address(null), address('vps/t8'), address('vps/t9', 'other')],
-    allTerminals: [],
+    allTerminals: [], numbered: [],
   };
   const { tooltip: label } = render('tabs', 'const item = (c, i) => {', '// The close button shows', context, '}; item(c, 0);');
   assert.match(label, /vps\/t7/);
   assert.match(label, /vps\/t8/);
   assert.doesNotMatch(label, /null|undefined|vps\/t9/);
+});
+
+test('a tab shows the number alt-1..9 reaches it by: settled tabs are not counted, and there is none past nine', () => {
+  const shown = [...Array(11)].map((_, i) => ({ id: `t${i}`, name: 'x', settled: i === 1 }));
+  const numbers = shown.map((c) => render('tabs', 'const numbered = ', '        .when(icons.length > 0', {
+    c, shown, tabA: 190, tabW: 190, TAB_ICONS: 100, t: {}, idle: '', hov: '', allPanes: [{ tab: c.id, terminal: 't7', title: '' }], allTerminals: [], shared: () => null,
+  }, '}; item(c, 0);').children.find((x) => /^\d+$/.test(x)) ?? null);
+  assert.deepEqual(numbers, ['1', null, '2', '3', '4', '5', '6', '7', '8', '9', null]);
 });
