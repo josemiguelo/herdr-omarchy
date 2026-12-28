@@ -2,6 +2,7 @@
 // differ are written, so unchanged mods don't reload. In this repo's own mods, files it no longer
 // has are removed. Keys are added, never replaced. The layout file, which Herdr also writes (the
 // wallpaper, sizes), is copied the first time only, or with --layout, which keeps the wallpaper.
+// --check writes nothing, and exits 1 when an install would.
 // Its theme is `omarchy`, which Omarchy makes from the desktop's; anywhere else, Catppuccin.
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -10,7 +11,9 @@ import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const app = process.env.HERDR_APP_HOME || path.join(homedir(), '.config/herdr-app');
-const HERDRS = new Set(['gpui-kit.d.ts', 'jsconfig.json']);
+const check = process.argv.includes('--check');
+// Herdr's, and Finder's.
+const SKIP = new Set(['gpui-kit.d.ts', 'jsconfig.json', '.DS_Store']);
 
 const read = (file) => readFile(file).catch((e) => {
   if (e.code === 'ENOENT') return null;
@@ -19,16 +22,17 @@ const read = (file) => readFile(file).catch((e) => {
 const files = async (dir) => (await readdir(dir, { recursive: true, withFileTypes: true }).catch((e) => {
   if (e.code === 'ENOENT') return [];
   throw e;
-})).filter((f) => f.isFile() && !HERDRS.has(f.name)).map((f) => path.relative(dir, path.join(f.parentPath, f.name)));
+})).filter((f) => f.isFile() && !SKIP.has(f.name)).map((f) => path.relative(dir, path.join(f.parentPath, f.name)));
 
 let written = 0, removed = 0;
 async function copy(rel) {
   const from = path.join(root, rel), to = path.join(app, rel);
   const old = await read(to);
   if (old && old.equals(await readFile(from))) return;
+  written++;
+  if (check) return;
   await mkdir(path.dirname(to), { recursive: true });
   await cp(from, to);
-  written++;
 }
 
 if ((await read(path.join(app, 'keys.json'))) === null) throw new Error(`no ${app}/keys.json: open Herdr once, it writes it`);
@@ -42,8 +46,8 @@ for (const mod of await readdir(path.join(root, 'mods'))) {
   for (const f of [...have].sort((a, b) => (b === 'mod.json') - (a === 'mod.json'))) await copy(path.join('mods', mod, f));
   for (const f of await files(path.join(app, 'mods', mod))) {
     if (have.has(f)) continue;
-    await rm(path.join(app, 'mods', mod, f));
     removed++;
+    if (!check) await rm(path.join(app, 'mods', mod, f));
   }
 }
 for (const dir of ['themes', 'backgrounds/omarchy']) for (const f of await files(path.join(root, dir))) await copy(path.join(dir, f));
@@ -58,7 +62,7 @@ for (const [section, keys] of Object.entries(ours)) {
     added++;
   }
 }
-if (added) await writeFile(keysFile, `${JSON.stringify(theirs, null, 2)}\n`);
+if (added && !check) await writeFile(keysFile, `${JSON.stringify(theirs, null, 2)}\n`);
 
 // Last, once the mods it names are there.
 const layout = 'layouts/omarchy.json';
@@ -74,9 +78,12 @@ if (shown === null || process.argv.includes('--layout')) {
   // The wallpaper it shows stays: it follows the desktop's, or the theme's.
   if (shown !== null) next.background = JSON.parse(shown).background;
   if (shown === null || JSON.stringify(next) !== JSON.stringify(JSON.parse(shown))) {
-    await mkdir(path.dirname(path.join(app, layout)), { recursive: true });
-    await writeFile(path.join(app, layout), `${JSON.stringify(next, null, 2)}\n`);
     written++;
+    if (!check) {
+      await mkdir(path.dirname(path.join(app, layout)), { recursive: true });
+      await writeFile(path.join(app, layout), `${JSON.stringify(next, null, 2)}\n`);
+    }
   }
 }
-console.log(`${app}: ${written} files written, ${removed} removed, ${added} keys added`);
+console.log(`${app}: ${check ? 'would have ' : ''}${written} files written, ${removed} removed, ${added} keys added`);
+if (check && written + removed + added) process.exitCode = 1;

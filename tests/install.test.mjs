@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -60,4 +60,19 @@ test('its theme is Omarchy\'s on Omarchy, and Catppuccin anywhere else', async (
   };
   assert.deepEqual(await themeIn(true), { light: 'omarchy', dark: 'omarchy' });
   assert.deepEqual(await themeIn(false), { light: 'catppuccin-latte', dark: 'catppuccin' });
+});
+
+test('--check says whether an install would change something, and changes nothing', async () => {
+  const app = await mkdtemp(path.join(tmpdir(), 'herdr-app-'));
+  const at = (...p) => path.join(app, ...p);
+  await writeFile(at('keys.json'), '{}');
+  await assert.rejects(install(app, '--check'), { code: 1, stdout: /would have [1-9]\d* files written/ });
+  assert.deepEqual(await readdir(app), ['keys.json']);
+  assert.equal(await readFile(at('keys.json'), 'utf8'), '{}');
+  await install(app);
+  await writeFile(at('mods/omarchy-bar/.DS_Store'), 'Finder\'s');
+  await install(app, '--check');
+  await writeFile(at('mods/omarchy-bar/old.js'), 'gone from the repo');
+  await assert.rejects(install(app, '--check'), { code: 1, stdout: /1 removed/ });
+  assert.ok(await stat(at('mods/omarchy-bar/old.js')));
 });
