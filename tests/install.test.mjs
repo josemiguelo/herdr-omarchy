@@ -38,3 +38,26 @@ test('installs, and keeps what is the person\'s', async () => {
   await install(app, '--layout');
   assert.equal(JSON.parse(await readFile(at('layouts/omarchy.json'), 'utf8')).id, 'root');
 });
+
+test('its theme is Omarchy\'s on Omarchy, and Catppuccin anywhere else', async () => {
+  const themeIn = async (omarchy) => {
+    const home = await mkdtemp(path.join(tmpdir(), 'home-'));
+    const app = path.join(home, '.config/herdr-app');
+    await mkdir(app, { recursive: true });
+    await writeFile(path.join(app, 'keys.json'), '{}');
+    if (omarchy) await mkdir(path.join(home, '.local/state/omarchy/current'), { recursive: true });
+    const env = { ...process.env, HOME: home, HERDR_APP_HOME: app };
+    const layout = async () => JSON.parse(await readFile(path.join(app, 'layouts/omarchy.json'), 'utf8'));
+    await promisify(execFile)('node', [script], { env });
+    const first = await layout();
+    await writeFile(path.join(app, 'layouts/omarchy.json'), JSON.stringify({ ...first, theme: null, background: { image: 'mine' } }));
+    await promisify(execFile)('node', [script, '--layout'], { env });
+    const again = await layout();
+    assert.deepEqual(again.theme, first.theme);
+    assert.equal(again.background.image, 'mine');
+    for (const name of Object.values(first.theme)) if (!omarchy) assert.ok(await stat(path.join(app, `themes/${name}.json`)) && await stat(path.join(app, `backgrounds/omarchy/${name}`)));
+    return first.theme;
+  };
+  assert.deepEqual(await themeIn(true), { light: 'omarchy', dark: 'omarchy' });
+  assert.deepEqual(await themeIn(false), { light: 'catppuccin-latte', dark: 'catppuccin' });
+});

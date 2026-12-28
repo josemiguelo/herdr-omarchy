@@ -2,7 +2,8 @@
 // differ are written, so unchanged mods don't reload. In this repo's own mods, files it no longer
 // has are removed. Keys are added, never replaced. The layout file, which Herdr also writes (the
 // wallpaper, sizes), is copied the first time only, or with --layout, which keeps the wallpaper.
-import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+// Its theme is `omarchy`, which Omarchy makes from the desktop's; anywhere else, Catppuccin.
+import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -62,11 +63,18 @@ if (added) await writeFile(keysFile, `${JSON.stringify(theirs, null, 2)}\n`);
 // Last, once the mods it names are there.
 const layout = 'layouts/omarchy.json';
 const shown = await read(path.join(app, layout));
-if (shown === null) await copy(layout);
-else if (process.argv.includes('--layout')) {
-  // The wallpaper it shows stays: it follows the desktop's.
-  const next = { ...JSON.parse(await readFile(path.join(root, layout), 'utf8')), background: JSON.parse(shown).background };
-  if (JSON.stringify(next) !== JSON.stringify(JSON.parse(shown))) {
+if (shown === null || process.argv.includes('--layout')) {
+  // The same folder omarchy-bar takes the desktop's wallpaper from.
+  const omarchy = await stat(path.join(homedir(), '.local/state/omarchy/current')).catch((e) => {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  });
+  const next = JSON.parse(await readFile(path.join(root, layout), 'utf8'));
+  if (!omarchy) next.theme = { light: 'catppuccin-latte', dark: 'catppuccin' };
+  // The wallpaper it shows stays: it follows the desktop's, or the theme's.
+  if (shown !== null) next.background = JSON.parse(shown).background;
+  if (shown === null || JSON.stringify(next) !== JSON.stringify(JSON.parse(shown))) {
+    await mkdir(path.dirname(path.join(app, layout)), { recursive: true });
     await writeFile(path.join(app, layout), `${JSON.stringify(next, null, 2)}\n`);
     written++;
   }

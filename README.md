@@ -56,7 +56,7 @@ With Herdr open, from the repo:
 npm run install-layout
 ```
 
-It copies the layout, mods, themes and wallpapers to `~/.config/herdr-app`, removes files this repo no longer has from its own mods, and adds the keys you don't have yet. Run it again after a change. The layout file is copied only the first time, because Herdr writes your wallpaper and sizes to it: `npm run install-layout -- --layout` replaces it. Then `herdr-app do layout.switch --name omarchy` shows it; `ctrl-shift-l` changes between layouts.
+It copies the layout, mods, themes and wallpapers to `~/.config/herdr-app`, removes files this repo no longer has from its own mods, and adds the keys you don't have yet. Run it again after a change. On Omarchy the layout uses the `omarchy` theme, which follows the desktop's; anywhere else, Catppuccin Latte in light mode and Catppuccin in dark. The layout file is copied only the first time, because Herdr writes your wallpaper and sizes to it: `npm run install-layout -- --layout` replaces it. Then `herdr-app do layout.switch --name omarchy` shows it; `ctrl-shift-l` changes between layouts.
 
 > [!NOTE]
 > Some mods use the network or run programs:

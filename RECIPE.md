@@ -39,7 +39,7 @@ Top to bottom, left to right. Sizes are logical px at zoom 1. Colors below are t
 
 ## Built from
 
-- **Layout** `layouts/omarchy.json`: root `column` (`toast` `omarchy-toast`, `terminal_menu` `omarchy-menu`, theme `omarchy` in light and dark, `font_weight` 400, `titlebar: "none"`, background image cover, `terminal_padding` [12,12]).
+- **Layout** `layouts/omarchy.json`: root `column` (`toast` `omarchy-toast`, `terminal_menu` `omarchy-menu`, theme `omarchy` in light and dark (`npm run install-layout` makes it `catppuccin-latte` and `catppuccin` when there's no Omarchy), `font_weight` 400, `titlebar: "none"`, background image cover, `terminal_padding` [12,12]).
   - `topbar` row: `bar-left` (`omarchy-bar` `{part:"left"}`), `ai-usage` (`omarchy-ai-usage` `{compact:true}`), `bar-right` (`omarchy-bar` `{part:"right"}`).
   - `desk` row: `sidebar` column (resizable `sidebar-lists` column with `spaces` → `omarchy-spaces` and `agents` → `omarchy-agents`, then `sidebar-footer` → `omarchy-chrome` `{footer:true}`) and `work` column (`tabs` → `omarchy-tabs`; `work-body` row with `main` `{tab:"active"}`, whose pane header is `omarchy-pane`, and the `panel` column with stack `panel-body`: `files`, `changes` (stack: `changes-view`, `git-graph`)).
 - **Mods** (all in `mods/`):
