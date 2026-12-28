@@ -22,11 +22,11 @@ const FIXED = {
   "terminal.search": ["Terminal", "Search in the terminal"], "terminal": ["Other", "Switched off in Herdr"],
   "layout.toggle:sidebar": ["Look", "Show or hide sidebar"], "layout.toggle:panel": ["Look", "Show or hide side panel"],
   "layout.toggle:topbar": ["Look", "Show or hide top bar"], "mod.open:omarchy-themes": ["Look", "Open themes"],
-  "mod.open:omarchy-settings": ["Dialogs", "Open settings"], "mod.open:omarchy-mod-manager": ["Dialogs", "Open mod manager"],
+  "mod.open:omarchy-settings": ["Dialogs", "Open settings"],
   "mod.open:omarchy-worktree": ["Spaces", "New worktree"],
   "app.zoom_in": ["Look", "Zoom in"], "app.zoom_out": ["Look", "Zoom out"], "app.zoom_reset": ["Look", "Reset zoom"],
 };
-const DIALOG = { palette: "command palette", "mod-manager": "mod manager", keys: "keybindings", picker: "space picker" };
+const DIALOG = { palette: "command palette", keys: "keybindings", picker: "space picker" };
 
 // Herdr's own versions of what the Omarchy layout does its own way.
 const REPLACED = new Set(["terminal", "app.palette", "app.settings", "app.help", "tab.close", "tab.rename", "space.rename", "pane.close"]);

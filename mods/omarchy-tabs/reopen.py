@@ -33,6 +33,11 @@ def restore_tree(root, terminals, tab):
     return node
 
 
+def tree_terminals(node):
+    own = node.get('content', {}).get('terminal')
+    return ({own} if own else set()).union(*(tree_terminals(c) for c in node.get('children', [])))
+
+
 class Core:
     def __init__(self, on=None):
         self.on = on
@@ -203,7 +208,8 @@ def restore(saved):
         args = {k: v for k, v in {'name': saved.get('name'), 'folder': first.get('cwd'),
                                  'argv': first.get('argv')}.items() if v is not None}
         if space:
-            created = app('tab.new', space=space['id'], **args)
+            # The app's id: a remote space's has its machine in front, the document's doesn't.
+            created = app('tab.new', space=saved['space'], **args)
         else:
             created = app('space.new', name=saved.get('spaceName') or '', machine=saved.get('machine'),
                           tab=saved.get('name'), folder=first.get('cwd'), argv=first.get('argv'))
@@ -220,7 +226,8 @@ def restore(saved):
             current = core.call('doc.get', name='herdr-app')
             space = next(s for s in current['value']['spaces'] if s['id'] == created['space'].split('/')[-1])
             tab = next(t for t in space['tabs'] if t['id'] == created['tab'].split('/')[-1])
-            if saved.get('root'):
+            # A tree read before the last split or close doesn't hold these panes: keep the plain splits.
+            if saved.get('root') and tree_terminals(saved['root']) == set(terminals):
                 tab['root'] = restore_tree(saved['root'], terminals, tab['id'])
             space['tabs'].remove(tab)
             space['tabs'].insert(max(0, saved.get('index', len(space['tabs']) + 1) - 1), tab)

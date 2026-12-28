@@ -1,23 +1,13 @@
 {
   "id": "root",
   "type": "column",
-  "options": {
-    "auto_pin_sessions": {
-      "kind": "switch",
-      "label": "Auto-pin sessions",
-      "description": "Move a space to the top when one of its agents starts working.",
-      "default": true
-    }
-  },
   "titlebar": "none",
   "traffic_lights": [
     12,
     8
   ],
-  "theme": "tokyo-night",
-  "font": "CaskaydiaMono Nerd Font",
+  "theme": { "light": "omarchy", "dark": "omarchy" },
   "font_weight": 400,
-  "ui_font": "CaskaydiaMono Nerd Font",
   "background": {
     "image": "backgrounds/omarchy/tokyo-night/1-winding-road.webp",
     "fit": "cover"
@@ -42,7 +32,8 @@
     "tab_bar": {"kind": "switch", "group": "Show", "label": "Tabs", "description": "The row of tabs. Tab shortcuts keep working without it.", "default": true, "set": {"off": {"tabs": {"hidden": true}}}},
     "spaces_list": {"kind": "switch", "group": "Show", "label": "Spaces list", "description": "The top half of the sidebar.", "default": true, "set": {"off": {"spaces": {"hidden": true}}}},
     "agents_list": {"kind": "switch", "group": "Show", "label": "Agents list", "description": "The bottom half of the sidebar.", "default": true, "set": {"off": {"agents": {"hidden": true}}}},
-    "sidebar_footer": {"kind": "switch", "group": "Show", "label": "Sidebar buttons", "description": "Settings, Keybindings, Mods and Add machine.", "default": true, "set": {"off": {"sidebar-footer": {"hidden": true}}}}
+    "sidebar_footer": {"kind": "switch", "group": "Show", "label": "Sidebar buttons", "description": "Settings, Keybindings and Add machine.", "default": true, "set": {"off": {"sidebar-footer": {"hidden": true}}}},
+    "auto_pin_sessions": {"kind": "switch", "group": "Show", "label": "Auto-pin sessions", "description": "Move a space to the top when one of its agents starts working.", "default": true}
   },
   "children": [
     {"id":"omarchy-dialog-controller","type":"block","size":{"px":0},"content":{"mod":"omarchy-dialog"}},
@@ -80,7 +71,7 @@
           "content": {
             "mod": "omarchy-ai-usage",
             "props": {
-              "compact": true
+              "compact": true, "always": ["claude", "codex", "antigravity"]
             }
           }
         },

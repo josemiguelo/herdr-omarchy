@@ -70,8 +70,11 @@ export default class Changes extends View {
     if (this.loading || this.busy) return;
     const { cwd, on } = location(), context = key();
     if (context !== this.context) {
+      if (this.context) (this.drafts ??= new Map()).set(this.context, this.message);
       this.context = context; this.root = null; this.files = []; this.open = null; this.sync = null;
-      this.setLines([]); this.message = ""; this.input.set_value(""); this.error = null; this.note = null; this.watched = null; this.closed = false; this.limited = false; this.branches = null;
+      this.setLines([]);
+      // A message being typed stays with its folder.
+      this.message = this.drafts?.get(context) ?? ""; this.input.set_value(this.message); this.error = null; this.note = null; this.watched = null; this.closed = false; this.limited = false; this.branches = null;
     }
     if (!cwd) return;
     this.loading = true;
@@ -163,21 +166,44 @@ export default class Changes extends View {
     cx.notify();
   }
 
+  // What you staged, or every change when nothing is. Never during a conflict: staging
+  // would mark its files resolved and commit the markers.
   commit(cx) {
     if (!this.message.trim()) return;
     const message = this.message.trim();
-    this.git(cx, "Commit", [["add", "-A"], ["commit", "-m", message]], () => { this.message = ""; this.input.set_value(""); });
+    this.git(cx, "Commit", async (git) => {
+      const unmerged = await git([...READ, "ls-files", "--unmerged"]);
+      if (unmerged.code !== 0) throw new Error((unmerged.stderr || unmerged.stdout).trim());
+      if (unmerged.stdout.trim()) throw new Error("there are unresolved conflicts: resolve and stage them in a terminal first");
+      const staged = await git([...READ, "diff", "--cached", "--quiet"]);
+      if (![0, 1].includes(staged.code)) throw new Error((staged.stderr || staged.stdout).trim());
+      return [...(staged.code === 1 ? [] : [["add", "-A"]]), ["commit", "-m", message]];
+    }, () => { this.message = ""; this.input.set_value(""); });
+  }
+
+  // A repo's worktrees share its stashes: pops the latest only when it was made on this branch.
+  pop(cx) {
+    this.git(cx, "Pop", async (git) => {
+      const last = await git([...READ, "stash", "list", "-1", "--format=%gs"]);
+      const branch = await git([...READ, "symbolic-ref", "-q", "--short", "HEAD"]);
+      const from = /^(?:WIP on|On) (.+?): /.exec(last.stdout)?.[1];
+      if (last.code !== 0 || !from) throw new Error("can't tell which branch the latest stash is from");
+      if (from !== (branch.stdout.trim() || "(no branch)")) throw new Error(`the latest stash is from ${from}: pop it in a terminal if you want it here`);
+      return [["stash", "pop"]];
+    });
   }
 
   // Runs git commands in order for one button; the first failure stops the rest and shows in the note.
+  // steps: the commands, or a function that decides them with read-only ones.
   git(cx, name, steps, done) {
     if (!this.root || this.busy || this.loading || this.context !== key()) return;
     const root = this.root, on = this.on, context = this.context;
     this.busy = name; this.note = null;
     cx.spawn(async (cx) => {
       try {
-        for (const args of steps) {
-          const r = await exec("git", args, { cwd: root, on });
+        const run = (args) => exec("git", args, { cwd: root, on, timeout: 600_000 });
+        for (const args of typeof steps === "function" ? await steps(run) : steps) {
+          const r = await run(args);
           if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
         }
         if (key() === context) done?.();
@@ -224,6 +250,8 @@ export default class Changes extends View {
 
   switchTo(name, cx) {
     this.branches = null;
+    // Git would read it as an option.
+    if (name.startsWith("-")) { this.note = `Can't switch to ${name}: use a terminal`; cx.notify(); return; }
     this.git(cx, "Switch", [["switch", name]], () => { this.open = null; this.closed = false; this.setLines([]); });
   }
 
@@ -271,7 +299,7 @@ export default class Changes extends View {
       .child(this.syncButton(t, "Pull", "pull", "Pull (fast-forward only)", (cx) => this.git(cx, "Pull", [["pull", "--ff-only"]]), { enabled: Boolean(s?.upstream), count: s?.behind, arrow: "↓", color: t.ansi3 }))
       .child(this.syncButton(t, "Push", "push", s?.upstream ? "Push commits" : "Push and set upstream to origin", (cx) => this.push(cx), { enabled: s?.branch !== "detached HEAD", count: s?.ahead, arrow: "↑", color: t.ansi4 }))
       .child(this.syncButton(t, "Stash", "stash", "Stash all changes", (cx) => this.git(cx, "Stash", [["stash", "push", "-u"]]), { enabled: this.files.length > 0 }))
-      .child(this.syncButton(t, "Pop", "unstash", s?.stashes ? `Pop latest stash (${s.stashes} saved)` : "Pop stash (none saved)", (cx) => this.git(cx, "Pop", [["stash", "pop"]]), { enabled: Boolean(s?.stashes) }));
+      .child(this.syncButton(t, "Pop", "unstash", s?.stashes ? `Pop latest stash (${s.stashes} saved)` : "Pop stash (none saved)", (cx) => this.pop(cx), { enabled: Boolean(s?.stashes) }));
   }
 
   // Wrapped rows grow to fit their text; unwrapped ones stay one 20px line.

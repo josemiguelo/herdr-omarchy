@@ -16,12 +16,12 @@ test('every layout option is well formed and patches blocks that exist', () => {
     assert.ok(o.label && o.group && o.description, key);
     const values = o.kind === 'switch' ? ['on', 'off'] : o.choices.map((c) => c.value);
     assert.ok(o.kind === 'switch' ? typeof o.default === 'boolean' : values.includes(o.default), key);
-    for (const [value, patch] of Object.entries(o.set)) {
+    for (const [value, patch] of Object.entries(o.set ?? {})) {
       assert.ok(values.includes(value), `${key}: ${value}`);
       for (const id of Object.keys(patch)) assert.ok(ids.has(id), `${key}: no block ${id}`);
     }
     // The default leaves the layout as written, so a zoomed pane and saved clicks keep working.
-    assert.ok(!(String(o.kind === 'switch' ? 'on' : o.default) in o.set), key);
+    assert.ok(!(String(o.kind === 'switch' ? 'on' : o.default) in (o.set ?? {})), key);
   }
 });
 

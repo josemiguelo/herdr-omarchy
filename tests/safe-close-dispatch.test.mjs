@@ -22,7 +22,7 @@ test('coordinator drains requests serially, including arrivals during close', as
   const context = {
     View: class {}, spaces() {}, panes() {}, focused() {}, exec() {}, notify() {},
     shared: key => state[key], setShared: (key, value) => state[key] = value,
-    nextCommand: async () => { if (next++ === 0) return 'process'; throw new Error('test complete'); },
+    nextCommand: async () => { if (next++ === 0) { state['omarchy-close.requests'] = queued; return 'process'; } throw new Error('test complete'); },
     closeSafely: async (command, args) => {
       events.push(`start:${command}`);
       if (args.id === 'one') state['omarchy-close.requests'].push({ command: 'terminal.kill', args: { terminal: 'three' } });
@@ -32,6 +32,8 @@ test('coordinator drains requests serially, including arrivals during close', as
   };
   const source = strip(readFileSync(`${base}/omarchy-close/main.js`, 'utf8')).replace('export default class OmarchyClose', 'class OmarchyClose');
   vm.runInNewContext(`${source}\nglobalThis.Controller = OmarchyClose;`, context);
+  // The requests come once it is loaded: what was there before is dropped.
+  const queued = state['omarchy-close.requests'];
   new context.Controller().init({}, { spawn: fn => { task = fn({ sleep() {}, notify() {} }); } });
   await assert.rejects(task, /test complete/);
   assert.deepEqual(events, ['start:tab.close', 'end:tab.close', 'start:pane.close', 'end:pane.close', 'start:terminal.kill', 'end:terminal.kill']);

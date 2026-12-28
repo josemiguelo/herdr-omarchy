@@ -166,7 +166,13 @@ export default class Agents extends View {
   }
 
   peek(addr) {
-    run("terminal.peek", { terminal: addr });
+    // Herdr's terminal.peek, with this layout's frame.
+    openOverlay({ kind: "dialog", frame: "none", width: 0.8, height: 0.8, layout: {
+      type: "column", border: { width: 2, color: "accent" }, background: "background", children: [
+        { type: "block", size: { px: 34 }, content: { mod: "peek", props: { terminal: addr } } },
+        { type: "block", content: { terminal: addr } },
+      ],
+    } });
   }
 
   // Live sub-agents of `addr`, depth first, each with the tree lines in front of it.

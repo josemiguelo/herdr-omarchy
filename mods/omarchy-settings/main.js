@@ -3,7 +3,7 @@
 import { surface } from "./ui.js";
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, InputState, Input } from "gpui-base";
-import { hc, run, theme, updates, telemetry, appHome, readTextFile, writeTextFile, playSound, props, closeOverlay, window } from "herdr";
+import { hc, run, theme, updates, telemetry, appHome, readTextFile, writeTextFile, playSound, props, closeOverlay, window, notify } from "herdr";
 
 import { heading, row, button, toggle } from "./controls.js";
 import { DEFAULT_FONT, look } from "./look.js";
@@ -97,10 +97,12 @@ export default class Settings extends View {
 
   async load() {
     this.raw = await readTextFile(this.file());
+    this.broken = null;
     try {
       this.person = this.raw ? JSON.parse(this.raw) : {};
-    } catch {
+    } catch (e) {
       this.person = {};
+      this.broken = String(e.message ?? e);
     }
   }
 
@@ -110,6 +112,8 @@ export default class Settings extends View {
     cx.spawn(async (cx) => {
       for (let attempt = 0; attempt < 3; attempt++) {
         await this.load();
+        // Writing now would drop every setting the file holds.
+        if (this.broken) { notify({ title: "Not saved: settings.json has a mistake", body: this.broken, level: "error" }); break; }
         const next = JSON.parse(JSON.stringify(this.person));
         edit(next);
         try {

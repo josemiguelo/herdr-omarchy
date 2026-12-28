@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { H, DAY, clock, pace, resets, resetsAt, resetsShort } from '../mods/omarchy-ai-usage/time.js';
+import { H, DAY, clock, pace, resets, resetsAt, resetsShort, wedge } from '../mods/omarchy-ai-usage/time.js';
 
 test('usage pace stays within the quota window', t => {
   const now = Date.parse('2030-01-01T12:00:00Z');
@@ -36,4 +36,13 @@ test('the bar shows when a window ends: time for 5 hours, weekday for a week, da
   assert.equal(resetsAt({ span: 7 * DAY, resets_at: at }), 'Sun 4:50 AM');
   assert.equal(resetsAt({ span: 30 * DAY, monthly: true, resets_at: '2030-01-06' }), 'Jan 6');
   assert.equal(resetsAt({ span: 7 * DAY, resets_at: null }), '');
+});
+
+test('a pie slice runs clockwise from the top', () => {
+  assert.deepEqual(wedge(0.01)[0], [50, 50]);
+  for (const [share, end] of [[0.25, [100, 50]], [0.5, [50, 100]], [0.75, [0, 50]]]) {
+    const points = wedge(share);
+    assert.deepEqual(points[1], [50, 0]);
+    assert.deepEqual(points.at(-1), end);
+  }
 });

@@ -143,17 +143,20 @@ async function keychainClaude(dir) {
   try { return JSON.parse(r.stdout); } catch { return null; }
 }
 
+// Not a failed fetch: there is nothing to ask until the person signs in.
+const signedOut = why => Object.assign(new Error(why), { signedOut: true });
+
 // Rebuilt from the plain source record each fetch, so the popup copy can refresh too.
 async function creds(src) {
   const f = src.from;
   if (f.claude) {
     const o = ((await json(`${f.claude}/.credentials.json`)) ?? (await keychainClaude(f.claude)))?.claudeAiOauth;
-    if (!o?.accessToken) throw new Error(`no Claude Code login in ${f.claude.replace(home(), "~")}`);
+    if (!o?.accessToken) throw signedOut(`no Claude Code login in ${f.claude.replace(home(), "~")}`);
     return { token: o.accessToken, expires: o.expiresAt };
   }
   if (f.codex) {
     const t = (await json(".codex/auth.json"))?.tokens;
-    if (!t?.access_token) throw new Error("no Codex ChatGPT login in ~/.codex");
+    if (!t?.access_token) throw signedOut("no Codex ChatGPT login in ~/.codex");
     return { token: t.access_token, account: t.account_id };
   }
   if (f.kimi) {

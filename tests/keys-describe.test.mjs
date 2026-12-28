@@ -5,7 +5,7 @@ import { describe, fold, unbound } from '../mods/omarchy-keys/describe.js';
 test('names actions by type in plain English', () => {
   assert.deepEqual(describe('tab.select:3'), { group: 'Tabs', label: 'Go to tab 3' });
   assert.deepEqual(describe('pane.go:left'), { group: 'Panes', label: 'Focus pane left' });
-  assert.deepEqual(describe('mod.open:omarchy-mod-manager'), { group: 'Dialogs', label: 'Open mod manager' });
+  assert.deepEqual(describe('mod.open:omarchy-settings'), { group: 'Dialogs', label: 'Open settings' });
   assert.deepEqual(describe('agent.next'), { group: 'Agents', label: 'Next agent' });
   assert.deepEqual(describe('send:\u0017'), { group: 'Terminal', label: 'Send keys' });
   assert.deepEqual(describe('something.new'), { group: 'Other', label: 'something.new' });

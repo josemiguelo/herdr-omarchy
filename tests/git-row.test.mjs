@@ -30,7 +30,7 @@ async function press(setup, action) {
 
 failOn = 'add';
 let panel = await press({ message: 'msg' }, (p, cx) => p.commit(cx));
-assert.deepEqual(calls, ['add -A'], 'commit must not run after add fails');
+assert.deepEqual(calls.filter(c => !c.startsWith('--no-optional-locks')), ['add -A'], 'commit must not run after add fails');
 assert.match(panel.note, /^Commit failed: add broke/);
 assert.equal(panel.busy, false);
 

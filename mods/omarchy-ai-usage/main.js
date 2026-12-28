@@ -1,10 +1,10 @@
 import { surface, UI } from "./ui.js";
-import { View, div, image, svg } from "gpui-kit";
+import { View, div, image, svg, PathBuilder } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, exec, focused, home, panes, terminals, shared, setShared, props, openOverlay, settings, theme } from "herdr";
 
 import { PROVIDERS, sourcesFor, fetchUsage } from "./providers.js";
-import { clock, pace, resets, resetsAt, resetsShort } from "./time.js";
+import { clock, pace, resets, resetsShort, wedge } from "./time.js";
 
 const MOD = "omarchy-ai-usage";
 const keyOf = id => `${MOD}.${id}`;
@@ -17,6 +17,13 @@ const STALE = 12 * 60e3;
 const AMBER = "#ffb347", RED = "#ff5d6c";
 const POPUP_W = 320, GAP = 6;
 
+// What the block's `always` prop can name: shown whatever is on screen, for this machine's login.
+const ALWAYS = {
+  claude: { key: "claude", name: "Claude Code", icon: "icons/claude.svg", tint: false },
+  codex: { key: "codex", name: "Codex", icon: "icons/codex.svg", tint: false },
+  antigravity: { key: "antigravity", name: "Antigravity", icon: "icons/antigravity.svg", tint: false },
+};
+
 const refreshing = new Set();
 
 async function refreshOne(src) {
@@ -28,11 +35,13 @@ async function refreshOne(src) {
     const { windows, fetched } = await fetchUsage(src, true);
     setShared(keyOf(src.id), { checked: now, fetched: fetched ?? now, error: null, windows });
   } catch (e) {
-    setShared(keyOf(src.id), { ...prev, checked: now, error: String(e?.message ?? e) });
+    setShared(keyOf(src.id), { ...prev, checked: now, error: String(e?.message ?? e), signedOut: e?.signedOut === true });
   } finally { refreshing.delete(src.id); }
 }
 
 const shownList = () => shared(SHOWN)?.list ?? [];
+// The bar leaves out an `always` provider nobody has signed in to yet; the popup lists it.
+const inBar = () => shownList().filter(s => !(s.always && shared(keyOf(s.id))?.signedOut));
 const isOpenCodeSource = src => src.from?.harness === "opencode"
   || (src.id === "none.opencode" && src.agent === "OpenCode")
   || (src.id === "codex" && src.agent === "OpenCode" && src.label === "opencode" && src.from?.codex === true);
@@ -157,10 +166,23 @@ export default class AiUsage extends View {
 
   async refreshSources(vis = visible(), choice = props()?.usage_source) {
     const sig = sourceSignature(vis, choice), generation = this.discoveryGeneration = (this.discoveryGeneration || 0) + 1;
+    const always = props()?.always ?? [];
+    // Those of `always` the list doesn't have from the screen.
+    const withAlways = async list => {
+      for (const name of always) {
+        const program = ALWAYS[name];
+        if (!program) throw new Error(`ai-usage: always: no provider ${JSON.stringify(name)}`);
+        if (list.some(s => s.provider === name)) continue;
+        const own = await sourcesFor({ terminal: null, program }, () => `${home()}/.claude`, choice, stillCurrent);
+        list.push(...own.map(s => ({ ...s, always: true })));
+      }
+      return list;
+    };
     const stillCurrent = () => generation === this.discoveryGeneration && sourceSignature(visible(), props()?.usage_source) === sig;
     if (vis.length) {
       const list = [];
       for (const v of vis) list.push(...await sourcesFor(v, terminal => this.claudeDirOf(terminal), choice, stillCurrent));
+      await withAlways(list);
       if (!stillCurrent()) return false;
       const next = { list: uniqueSources(list), idle: false };
       if (JSON.stringify(shared(SHOWN)) !== JSON.stringify(next)) setShared(SHOWN, next);
@@ -168,15 +190,17 @@ export default class AiUsage extends View {
     }
 
     const prev = shared(SHOWN);
-    if (!prev?.list?.length) return true;
+    if (!prev?.list?.length && !always.length) return true;
     const list = [];
-    for (const src of prev.list) {
+    for (const src of prev?.list ?? []) {
+      if (always.includes(src.provider)) continue; // added again below, not dimmed as last seen
       if (!isOpenCodeSource(src)) { list.push(src); continue; }
       list.push(...await sourcesFor({ terminal: null, program: {
         key: "opencode", name: src.agent || "OpenCode", icon: src.icon, tint: src.tint,
       } }, terminal => this.claudeDirOf(terminal), choice, stillCurrent));
     }
-    if (!stillCurrent() || JSON.stringify(shared(SHOWN)?.list) !== JSON.stringify(prev.list)) return false;
+    await withAlways(list);
+    if (!stillCurrent() || JSON.stringify(shared(SHOWN)?.list) !== JSON.stringify(prev?.list)) return false;
     const next = { ...prev, list: uniqueSources(list), idle: true };
     if (JSON.stringify(shared(SHOWN)) !== JSON.stringify(next)) setShared(SHOWN, next);
     return true;
@@ -211,10 +235,6 @@ export default class AiUsage extends View {
   shell(el) {
     const t = theme(), edge = props()?.border;
     return el.id("root").size_full().items_center().bg(t.chrome).overflow_hidden()
-      .on_size_change((_size, cx) => {
-        const narrow = globalThis.window.viewport_size().width < 1024;
-        if (narrow !== this.narrow) { this.narrow = narrow; cx.notify(); }
-      })
       .when(edge === "top", el => el.border_t(1).border_color(t.border))
       .when(edge === "bottom", el => el.border_b(1).border_color(t.border));
   }
@@ -226,9 +246,9 @@ export default class AiUsage extends View {
 
   bar() {
     const t = theme(), idle = shared(SHOWN)?.idle;
-    const rows = shownList().map(s => {
+    const rows = inBar().map(s => {
       const u = shared(keyOf(s.id));
-      const stale = idle || isStale(u);
+      const stale = (idle && !s.always) || isStale(u);
       const ws = current(u).slice(0, 2);
       return h_flex().h(19).gap(6).items_center().flex_none()
         .child(this.icon(s, 13, stale))
@@ -243,26 +263,20 @@ export default class AiUsage extends View {
     return this.clickable(this.shell(h_flex())).pl(12).pr(8).gap(12).text_size(11.8).child(v_flex().gap(2).children(rows));
   }
 
-  // 330px: one provider gets label, bar and two windows; two drop the label; more keep one window each.
+  // The icon, then each window (5h, 7d) as its label, a pie of what's used and the percent.
+  // Hovering one tells when it resets; the popup has the rest.
   compact() {
-    const t = theme(), list = shownList(), idle = shared(SHOWN)?.idle;
-    const narrow = this.narrow ?? globalThis.window.viewport_size().width < 1024;
-    const n = list.length;
-    // Icon, then each window (5h, 7d) as its label, a bar and the percent. The popup has the rest.
-    const barW = n === 1 ? 70 : n === 2 ? 48 : 32;
+    const t = theme(), list = inBar(), idle = shared(SHOWN)?.idle;
     const segs = list.map(s => {
       const u = shared(keyOf(s.id));
-      const stale = idle || isStale(u);
+      const stale = (idle && !s.always) || isStale(u);
       const [first, second] = current(u);
       const win = (w) => {
         const c = color(w, stale, t, s);
-        return h_flex().gap(5).items_center().flex_none()
+        return h_flex().id(`usage-${s.id}-${w.short}`).gap(4).items_center().flex_none().tooltip(`${w.long}: ${resets(w)}`)
           .child(div().whitespace_nowrap().text_color(t.dim).child(w.short))
-          // Narrow windows: no bar, the percent carries the color instead.
-          .when(!narrow, el => el.child(div().relative().w(barW).h(6).bg(t.border).child(div().absolute().left(0).top(0).h_full().w(`${clamp(w.used)}%`).bg(c))))
-          .child(div().whitespace_nowrap().text_color(narrow || stale || w.used >= 80 ? c : t.muted).child(`${w.used}%`))
-          // When the window ends, dim beside the percent; narrow windows leave it to the popup.
-          .when(!narrow && Boolean(resetsAt(w)), el => el.child(div().whitespace_nowrap().text_color(t.dim).child(resetsAt(w))));
+          .child(pie(w, c, t, 13))
+          .child(div().whitespace_nowrap().text_color(stale || w.used >= 80 ? c : t.muted).child(`${w.used}%`));
       };
       return h_flex().gap(6).items_center().flex_none()
         .child(this.icon(s, 12, stale))
@@ -270,22 +284,21 @@ export default class AiUsage extends View {
         .when(s.model || s.provider === "claude", el => el.child(div().whitespace_nowrap().text_color(stale ? t.dim : t.foreground).child(s.model ?? s.label)))
         .when(Boolean(s.note) || !first, el => el.child(div().whitespace_nowrap().text_color(t.dim).child(s.note ?? (u?.error ? "no data" : u?.fetched ? "no limits" : "…"))))
         .when(Boolean(first), el => el.child(win(first)))
-        // Extra room before the second window, so its label does not read as the first one's time.
-        .when(Boolean(second), el => el.child(win(second).ml(narrow ? 0 : 6)));
+        .when(Boolean(second), el => el.child(win(second).ml(2)));
     });
     // The same │ the bar puts between space and folder, only between segments.
     const sep = i => div().id(`usage-sep-${i}`).flex_none().text_color(t.border).child("│");
     // Only the meters open the popup; the empty rest of the block drags the window.
     return this.shell(h_flex()).justify_end().px(10).child(this.clickable(h_flex().id("usage").h_full().items_center()
-      .gap(narrow ? 10 : 14).text_size(11).children(segs.flatMap((seg, i) => (i ? [sep(i), seg] : [seg])))));
+      .gap(10).text_size(11).children(segs.flatMap((seg, i) => (i ? [sep(i), seg] : [seg])))));
   }
 
   details() {
     const t = theme(), idle = shared(SHOWN)?.idle, list = shownList();
     const section = s => {
       const u = shared(keyOf(s.id));
-      const stale = idle || isStale(u);
-      const status = s.note ?? (!u?.fetched ? (u?.error ?? "not fetched yet")
+      const stale = (idle && !s.always) || isStale(u);
+      const status = s.note ?? (u?.signedOut ? u.error : !u?.fetched ? (u?.error ?? "not fetched yet")
         : u.error ? `fetch failed: ${u.error} · data from ${clock(Date.parse(u.fetched))}`
         : `updated ${clock(Date.parse(u.fetched))}`);
       const footer = [status, s.from?.omarchy === "codex" ? s.sub : null].filter(Boolean).join(" · ");
@@ -304,7 +317,7 @@ export default class AiUsage extends View {
     };
     return v_flex().w_full().h(props().height ?? 0).when(!props().below, el => el.justify_end()).child(surface(t, v_flex()).w_full().p(UI.padding).gap(UI.gap).text_size(12).text_color(t.muted)
       .child(h_flex().justify_between().items_center()
-        .child(div().text_size(13).font_semibold().text_color(t.foreground).child(idle ? "AI usage (last seen)" : "AI usage"))
+        .child(div().text_size(13).font_semibold().text_color(t.foreground).child(idle && !list.some(s => s.always) ? "AI usage (last seen)" : "AI usage"))
         .child(div().id("refresh").px(6).py(2).rounded(0).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click(() => this.requestRefresh()).child("Refresh")))
       .when(!list.length, el => el.child(div().text_color(t.dim).child("No agent in view")))
@@ -334,4 +347,14 @@ function meter(w, stale, t, height, s) {
   return div().relative().w_full().h(height).rounded(0).bg(t.border)
     .when(ghost !== null, el => el.child(div().absolute().left(0).top(0).h_full().w(`${ghost * 100}%`).rounded(0).bg(t.dim).opacity(0.35)))
     .child(div().absolute().left(0).top(0).h_full().w(`${clamp(w.used)}%`).rounded(0).bg(color(w, stale, t, s)));
+}
+
+// A disc filled clockwise from the top, by the share used.
+function pie(w, c, t, size) {
+  const used = clamp(w.used);
+  const disc = div().relative().size(size).flex_none().rounded_full().bg(used >= 100 ? c : t.border);
+  if (used <= 0 || used >= 100) return disc;
+  const [first, ...rest] = wedge(used / 100).map(([x, y]) => [`${x}%`, `${y}%`]);
+  const path = rest.reduce((p, [x, y]) => p.line_to(x, y), PathBuilder.fill().move_to(...first)).close().build();
+  return disc.child(globalThis.window.paint_path(path, c).absolute().top(0).left(0).size_full());
 }

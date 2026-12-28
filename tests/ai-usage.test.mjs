@@ -40,9 +40,9 @@ function usageHarness(files = {}, response = {}, status = 200, settings = {}, pr
   Object.assign(dependencies, providers);
   const source = readFileSync(new URL('../mods/omarchy-ai-usage/main.js', import.meta.url), 'utf8')
     .replace(/^import .*;\n/gm, '').replace('export default class', 'class');
-  const { refreshOne, refreshAll, AiUsage, current } = Function(...Object.keys(dependencies), `${source}\nreturn { refreshOne, refreshAll, AiUsage, current };`)(...Object.values(dependencies));
+  const { refreshOne, refreshAll, AiUsage, current, inBar } = Function(...Object.keys(dependencies), `${source}\nreturn { refreshOne, refreshAll, AiUsage, current, inBar };`)(...Object.values(dependencies));
   return {
-    state, requests, reads, refreshOne, refreshAll, fetchUsage: providers.fetchUsage, AiUsage, current,
+    state, requests, reads, refreshOne, refreshAll, fetchUsage: providers.fetchUsage, AiUsage, current, inBar,
     route: (value, directory = null, usageSource) => providers.sourcesFor(value, async () => directory, usageSource),
     setProps: value => { currentProps = value; },
   };
@@ -865,4 +865,40 @@ echo "claude HC_TERMINAL_ID=t22 CLAUDE_CONFIG_DIR=/home/test/.claude-wrong"
   assert.equal(await instance.claudeDirOf('t1'), '/home/test/.claude');
   assert.equal(await instance.claudeDirOf('t2'), '/home/test/.claude-personal');
   assert.equal(await instance.claudeDirOf('t3'), null);
+});
+
+test('always: the named providers show whatever is on screen, once, and never as last seen', async () => {
+  const live = { focused: { tab: 't1' }, panes: [{ tab: 't1', terminal: 'one', focused: true, program: { key: 'claude', name: 'Claude Code', icon: 'icons/claude.svg', tint: false, agent: true } }] };
+  const h = usageHarness({}, {}, 200, {}, { compact: true, always: ['claude', 'antigravity'] }, live);
+  const shown = () => h.state.get('omarchy-ai-usage.shown').list.map(s => [s.id, Boolean(s.always)]);
+  const usage = new h.AiUsage();
+  usage.claudeDirOf = async () => '/home/test/.claude-work';
+  await usage.refreshSources();
+  assert.deepEqual(shown(), [['claude.work', false], ['antigravity.local', true]]);
+  live.focused = null;
+  await usage.refreshSources();
+  assert.deepEqual(shown(), [['claude.claude', true], ['antigravity.local', true]]);
+  h.state.delete('omarchy-ai-usage.shown');
+  await usage.refreshSources();
+  assert.equal(shown().length, 2);
+  h.setProps({ always: ['nope'] });
+  await assert.rejects(usage.refreshSources(), /no provider "nope"/);
+});
+
+test('always: Codex joins the bar once it is signed in, and stays when a fetch fails', async () => {
+  const files = {}, response = { rate_limit: { primary_window: { limit_window_seconds: 18000, used_percent: 31, reset_at: 1800000000 } } };
+  const h = usageHarness(files, response, 200, {}, { always: ['codex'] });
+  const usage = new h.AiUsage();
+  await usage.refreshSources();
+  await h.refreshAll(true);
+  assert.deepEqual(h.inBar(), []);
+  assert.match(h.state.get('omarchy-ai-usage.codex').error, /no Codex ChatGPT login/);
+  assert.equal(h.requests.length, 0);
+  files['/home/test/.codex/auth.json'] = { tokens: { access_token: 'synthetic' } };
+  await h.refreshAll(true);
+  assert.deepEqual(h.inBar().map(s => s.id), ['codex']);
+  assert.equal(h.state.get('omarchy-ai-usage.codex').windows[0].used, 31);
+  response.rate_limit = null;
+  h.state.set('omarchy-ai-usage.codex', { error: 'HTTP 500', signedOut: false });
+  assert.deepEqual(h.inBar().map(s => s.id), ['codex']);
 });

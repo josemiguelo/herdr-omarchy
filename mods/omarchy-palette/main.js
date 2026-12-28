@@ -10,7 +10,8 @@ import { runOmarchy } from "./ui-actions.js";
 import { View, div, svg } from "gpui-kit";
 import { requestClose } from "./close.js";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { commands, layouts, keys, theme, props, closeOverlay, shared, window as win } from "herdr";
+import { appHome, commands, layouts, keys, theme, props, closeOverlay, shared, window as win } from "herdr";
+import { modEntries } from "./mod-entries.js";
 import { keyOf } from "./key-of.js";
 
 // The list keeps one height while you move: rows and group titles have fixed
@@ -21,7 +22,7 @@ const SHOWN = 10;
 const ROW_H = 32;
 const HEAD_H = 26;
 const LIST_H = SHOWN * ROW_H;
-const GROUPS = ["Recent", "Tab", "Pane", "Space", "Layout", "Terminal", "Agent", "Window", "App"];
+const GROUPS = ["Recent", "Tab", "Pane", "Space", "Layout", "Terminal", "Agent", "Window", "Mod", "App"];
 
 // The palette's names for commands: [command, args, group, title, keywords].
 const NAMED = [
@@ -138,6 +139,8 @@ export default class Palette extends View {
     this.scroll = 0;
     this.recent = JSON.parse(localStorage.getItem("recent") ?? "[]");
     this.handle = cx.focus_handle();
+    this.mods = [];
+    cx.spawn(async (cx) => { this.mods = await modEntries(appHome()); cx.notify(); });
   }
 
   close() {
@@ -158,7 +161,7 @@ export default class Palette extends View {
 
   // The rows to show: grouped when empty, ranked while typing.
   rows() {
-    const all = entries();
+    const all = [...entries(), ...this.mods];
     const q = this.query.trim().toLowerCase().replace(/\s+/g, "");
     if (!q) {
       const recent = this.recent.map((id) => all.find((e) => e.id === id)).filter(Boolean).slice(0, 5);

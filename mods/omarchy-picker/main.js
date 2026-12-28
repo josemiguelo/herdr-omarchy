@@ -212,12 +212,7 @@ export default class Picker extends View {
         if (k === "escape") return this.close();
         if (k === "down") this.at = (this.at + 1) % pickable.length;
         else if (k === "up") this.at = (this.at + pickable.length - 1) % pickable.length;
-        else if (k === "d" && e.modifiers.control) {
-          if (sel?.kind === "ctx") {
-            this.close();
-            run("tab.close", { id: sel.ctx.id });
-          }
-        } else return;
+        else return;
         cx.stop_propagation();
         cx.notify();
       })

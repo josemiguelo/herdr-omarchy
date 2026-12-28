@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node scripts/sync-ui.mjs --check && node --test tests/*.mjs",
-    "sync-ui": "node scripts/sync-ui.mjs"
+    "sync-ui": "node scripts/sync-ui.mjs",
+    "install-layout": "node scripts/install.mjs"
   }
 }

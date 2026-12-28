@@ -3,7 +3,7 @@
 import { READ, commandsFor, gitError } from "./git.js";
 
 export async function executeAction(action, values, ctx, exec) {
-  const git = (args) => exec("git", args, { cwd: ctx.root, on: ctx.on });
+  const git = (args) => exec("git", args, { cwd: ctx.root, on: ctx.on, timeout: 600_000 });
   const commands = commandsFor(action, values, ctx);
   // A dialog/menu describes this snapshot, not whatever HEAD happens to be
   // when the user confirms it. Fetch does not operate on the current branch.

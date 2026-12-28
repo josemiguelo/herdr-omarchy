@@ -4,7 +4,7 @@ import { surface, inputFrame, UI } from "./ui.js";
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
-import { run, props, closeOverlay, theme, spaces, panes, exec, home, appHome, readTextFile } from "herdr";
+import { run, props, closeOverlay, theme, spaces, panes, exec, home, appHome, readTextFile, window } from "herdr";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 function place(s, all = panes()) {
@@ -226,8 +226,26 @@ export default class Worktree extends View {
     else run("space.new", { folder: c.path, machine: this.on ?? "" });
   }
 
+  // Why this checkout isn't one to remove, "" when it is: only a linked worktree
+  // goes, and in a bare repo not the one of its default branch.
+  async kept() {
+    const dirs = await git(this.repo.top, ["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"], this.on);
+    if (!dirs.ok) return dirs.err || "git rev-parse failed.";
+    const [own, common] = dirs.out.split("\n");
+    if (own === common) return "This is the repo's own checkout, not a worktree.";
+    const bare = await git(this.repo.top, ["--git-dir", common, "rev-parse", "--is-bare-repository"], this.on);
+    if (!bare.ok) return bare.err || "git rev-parse failed.";
+    if (bare.out !== "true") return "";
+    const main = await git(this.repo.top, ["--git-dir", common, "symbolic-ref", "--short", "HEAD"], this.on);
+    const branch = await git(this.repo.top, ["symbolic-ref", "-q", "--short", "HEAD"], this.on);
+    if (!main.ok) return main.err || "Couldn't read the repo's default branch.";
+    return main.out === branch.out ? `This is the worktree of ${main.out}, the repo's default branch.` : "";
+  }
+
   async remove() {
     const s = this.space();
+    const kept = await this.kept();
+    if (kept) return kept;
     const status = await git(this.repo.top, ["--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain"], this.on);
     if (!status.ok) return status.err || "git status failed.";
     // git refuses a worktree with submodules unless forced, because their
@@ -238,11 +256,16 @@ export default class Worktree extends View {
     this.dirty ||= status.out !== "";
     this.unpushed = [...new Set([...this.unpushed, ...unpushed])];
     if (changed) return "It changed since this opened. Enter again removes it anyway.";
-    // Terminals first: a shell sitting in the folder keeps it busy on Windows.
-    run("space.close", { id: s.id, confirmed: true });
+    // The space goes once git has removed the worktree: if git refuses, its terminals
+    // are still there. On Windows a shell sitting in the folder keeps it busy, so first.
+    const closeSpace = () => { if (s?.id) run("space.close", { id: s.id, confirmed: true }); };
+    const first = window()?.platform === "windows";
+    if (first) closeSpace();
     const force = this.dirty || mods.length > 0;
     const r = await git(this.repo.main, ["worktree", "remove", ...(force ? ["--force"] : []), this.repo.top], this.on, 600_000);
-    return r.ok ? "" : r.err || "git worktree remove failed.";
+    if (!r.ok) return r.err || "git worktree remove failed.";
+    if (!first) closeSpace();
+    return "";
   }
 
   key(e, cx) {

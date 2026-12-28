@@ -5,7 +5,7 @@
 import { surface, UI } from "./ui.js";
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { themes, settings, run, theme, props, closeOverlay, appHome, readTextFile, writeTextFile } from "herdr";
+import { themes, settings, run, theme, props, closeOverlay, appHome, readTextFile, writeTextFile, notify } from "herdr";
 
 const DIR = "mods/omarchy-themes/previews";
 // The themes with a preview here (Omarchy's previews/<theme>.webp).
@@ -34,8 +34,10 @@ export default class OmarchyThemes extends View {
   async pick(x) {
     if (x.light === Boolean(settings().dark)) {
       const file = `${appHome()}/settings.json`, raw = await readTextFile(file).catch(() => null);
-      let person = {};
-      try { person = JSON.parse(raw ?? "{}"); } catch { /* unreadable: start from empty */ }
+      let person;
+      try { person = JSON.parse(raw || "{}"); }
+      // Writing now would drop every setting the file holds.
+      catch (e) { notify({ title: "Theme not changed: settings.json has a mistake", body: String(e.message ?? e), level: "error" }); closeOverlay(props().overlay); return; }
       await writeTextFile(file, JSON.stringify({ ...person, appearance: x.light ? "light" : "dark" }, null, 2) + "\n", raw).catch(() => null);
     }
     run("app.theme", { name: x.name });

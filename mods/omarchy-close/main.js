@@ -4,6 +4,8 @@ import { closeSafely } from "./safe-close.js";
 
 export default class OmarchyClose extends View {
   init(_props, cx) {
+    // Requests made while this wasn't loaded: closing them now would be a surprise.
+    if (shared("omarchy-close.requests")?.length) setShared("omarchy-close.requests", []);
     cx.spawn(async (cx) => {
       const api = {
         spaces, panes, focused, notify,

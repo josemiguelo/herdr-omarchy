@@ -46,3 +46,14 @@ export function resetsAt(w) {
   if (w.monthly) return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
   return w.span >= DAY ? `${DAYS[d.getDay()].slice(0, 3)} ${clock(end)}` : clock(end);
 }
+
+// The points of a pie's slice, clockwise from the top, in % of its box: its center, then its arc
+// in steps small enough to look round.
+export function wedge(share) {
+  const steps = Math.max(2, Math.ceil(share * 48));
+  const round = n => Math.round(n * 100) / 100;
+  return [[50, 50], ...Array.from({ length: steps + 1 }, (_, i) => {
+    const a = 2 * Math.PI * share * (i / steps);
+    return [round(50 + 50 * Math.sin(a)), round(50 - 50 * Math.cos(a))];
+  })];
+}

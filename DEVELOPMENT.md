@@ -21,9 +21,6 @@ Each folder under `mods/` is a self-contained Herdr mod, with its own copy of ev
 | Usage endpoints, credentials, agent/provider routing | `mods/omarchy-ai-usage/providers.js` |
 | Usage countdowns and quota-window timing | `mods/omarchy-ai-usage/time.js` |
 | Usage display, refresh scheduling, cached results | `mods/omarchy-ai-usage/main.js` |
-| Mod installation, updates, removal | `mods/omarchy-mod-manager/core.js` |
-| Mod Manager text contrast and colors | `mods/omarchy-mod-manager/palette.js` |
-| Mod Manager navigation and display | `mods/omarchy-mod-manager/main.js` |
 | Changes view: diff, wrap, split, branches, commit | `mods/omarchy-changes/main.js` |
 | Reopen closed tab: snapshot and reopen key | `mods/omarchy-tabs/main.js` |
 | Reopen: agent resume commands | `mods/omarchy-tabs/reopen.js` |
@@ -47,18 +44,17 @@ From the repo root, check each changed mod, for example:
 ```sh
 herdr-app check mods/omarchy-settings
 herdr-app check mods/omarchy-ai-usage
-herdr-app check mods/omarchy-mod-manager
 ```
 
-`check` loads the entry point, helper imports, and initial UI. It does not exercise later clicks or asynchronous states. When changing UI behavior, also exercise the affected picker, panel, or dialog in Herdr. Repo edits and installed copies under `~/.config/herdr-app` are separate unless explicitly linked.
+`check` loads the entry point, helper imports, and initial UI. It does not exercise later clicks or asynchronous states. When changing UI behavior, also exercise the affected picker, panel, or dialog in Herdr. Repo edits reach Herdr with `npm run install-layout`, which copies them to `~/.config/herdr-app`.
 
 ## Layout switches
 
-Settings > Layout draws whatever `options` in the shown layout declares, grouped by each option's `group` (our own field; Herdr ignores it). Choices are saved in `settings.json`, so updates keep them. A default must not have a `set` entry: the layout as written is the default, and zooming a pane can still thicken its frame.
+Settings > Layout draws whatever `options` in the shown layout declares, grouped by each option's `group` (our own field; Herdr ignores it). Choices are saved in `settings.json`, so installing again keeps them. A default must not have a `set` entry: the layout as written is the default, and zooming a pane can still thicken its frame.
 
 ## Changing keys
 
-Herdr runs a bound key before a mod sees it. While a key is being changed, `omarchy-keys` therefore adds a `mod:omarchy-keys` section to `keys.json` that sends every bound key to the dialog, and removes it afterwards. A key is switched off by binding it to `terminal`, not by deleting it, because updates add missing keys back.
+Herdr runs a bound key before a mod sees it. While a key is being changed, `omarchy-keys` therefore adds a `mod:omarchy-keys` section to `keys.json` that sends every bound key to the dialog, and removes it afterwards. A key is switched off by binding it to `terminal`, not by deleting it, because installing adds missing keys back.
 
 ## Browser
 

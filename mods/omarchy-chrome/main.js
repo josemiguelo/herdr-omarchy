@@ -21,7 +21,7 @@ function toggleSidebar() {
   // Mods edited before the rail went by width still read the flag.
   setShared("sidebar.collapsed", !expanding);
   run("layout.resize", { id: "sidebar", px: expanding ? (shared("sidebar.width") ?? 268) : window()?.platform === "macos" ? 76 : 44 });
-  run("layout.resize", { id: "sidebar-footer", px: expanding ? 84 : 136 });
+  run("layout.resize", { id: "sidebar-footer", px: expanding ? 84 : 104 });
 }
 
 export default class WorkspaceChrome extends View {
@@ -40,7 +40,7 @@ export default class WorkspaceChrome extends View {
       if (find(layout(), "sidebar")?.size?.px !== width) return this.snap(cx);
       setShared("sidebar.collapsed", width < 100);
       run("layout.resize", { id: "sidebar", px: width < 100 ? rail : 160 });
-      run("layout.resize", { id: "sidebar-footer", px: width < 100 ? 136 : 84 });
+      run("layout.resize", { id: "sidebar-footer", px: width < 100 ? 104 : 84 });
     });
   }
   render(cx) {
@@ -56,14 +56,11 @@ export default class WorkspaceChrome extends View {
       const settings = row("settings", "settings", "Settings", false, () => run("mod.open", { name: "omarchy-settings" }), "Prefs")
         .when(Boolean(updates().app.ready), el => el.child(div().size(6).rounded(0).bg(t.accent).when(collapsed, d => d.absolute().top(2).right(2))));
       const keys = row("keys", "keyboard", "Keybindings", false, () => run("mod.open", { name: "omarchy-keys" }), "Keys");
-      // herdr-omarchy's main is ahead (omarchy-bar's update check): the same dot as Settings' app update.
-      const mods = row("mods", "layers", "Mods", false, () => run("mod.open", { name: "omarchy-mod-manager" }))
-        .when(Boolean(shared("omarchy-bar.update-available")), el => el.child(div().size(6).rounded(0).bg(t.accent).when(collapsed, d => d.absolute().top(2).right(2))));
       const machine = row("machine", "plus", "Add machine", true, () => run("mod.open", { name: "omarchy-machine-add" }), "Add");
       const base = v_flex().size_full().justify_center().bg(t.chrome).px(collapsed ? 0 : 10).py(collapsed ? 4 : 10).gap(2).text_size(12);
-      if (collapsed) return base.items_center().child(settings).child(keys).child(mods).child(machine);
+      if (collapsed) return base.items_center().child(settings).child(keys).child(machine);
       const pair = (a, b) => h_flex().gap(2).child(a.flex_1().min_w(0).overflow_hidden()).child(b.flex_1().min_w(0).overflow_hidden());
-      return base.child(pair(settings, keys)).child(pair(mods, machine));
+      return base.child(pair(settings, keys)).child(machine);
     }
     return h_flex().size_full().bg(t.chrome).pl(collapsed ? 6 : 14).pr(10).gap(4).items_center().text_size(12)
       .when(window()?.platform === "macos" && !window()?.fullscreen && !collapsed, el => el.pl(76))
