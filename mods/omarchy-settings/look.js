@@ -49,12 +49,12 @@ function preview(t, name) {
   return frame(col()).child(row().h(11).border_b(1).border_color(t.border)).child(row().flex_1().p(4).child(term()));
 }
 
-function layoutPicker(view, t, cx) {
+function layoutPicker(view, t, cx, layoutNames) {
   const current = shared("layout") ?? "main";
   // Shipped looks in the welcome's order, then the person's own; new files show up by themselves.
   const shipped = Object.keys(LOOKS);
   const rank = (n) => (shipped.includes(n) ? shipped.indexOf(n) : shipped.length);
-  const names = [...layouts()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const names = [...layoutNames].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   if (names.join("\n") !== view.previewsOf) view.loadPreviews(names, cx);
   return h_flex()
     .w_full()
@@ -182,7 +182,7 @@ function appearancePicker(view, t, cx) {
     );
 }
 
-function themePicker(t, light) {
+function themePicker(t, light, all, layoutNames) {
   const s = settings();
   const current = light ? s.theme_light : s.theme_dark;
   return h_flex()
@@ -191,8 +191,8 @@ function themePicker(t, light) {
     .gap(8)
     .children(
       // A theme named like a layout (themes/win98.json) is that layout's own.
-      themes()
-        .filter((x) => Boolean(x.light) === light && (x.name === shared("layout") || !layouts().includes(x.name)))
+      all
+        .filter((x) => Boolean(x.light) === light && (x.name === shared("layout") || !layoutNames.includes(x.name)))
         .map(({ name, colors: c }) => {
         const on = name === current;
         const dot = (color) => div().w(8).h(8).rounded(0).bg(color);
@@ -311,6 +311,8 @@ function fontList(view, t, which, def) {
 }
 
 export function look(view, t, cx) {
+  // Once per draw: Herdr reads every layout's and theme's file at each call, and cuts off a draw over 50 ms.
+  const layoutNames = layouts(), all = themes();
   const options = layoutOptionRows(view, t, cx);
   const s = settings();
   const p = view.person;
@@ -336,16 +338,16 @@ export function look(view, t, cx) {
   return v_flex()
     .w_full()
     .child(heading(t, "Layout"))
-    .child(layoutPicker(view, t, cx))
+    .child(layoutPicker(view, t, cx, layoutNames))
     .when(Boolean(options), (el) => el.child(options))
     .child(div().h(18))
     .child(heading(t, "Theme"))
     .child(row(t, "Appearance", "Light or dark, or as your system is now.", appearancePicker(view, t, cx)))
     .child(div().pt(12).pb(8).text_size(12.5).text_color(t.dim).child("For the layout you're in: each layout keeps its own light and dark theme."))
     .child(div().pb(6).text_size(12.5).font_medium().text_color(t.muted).child("Dark"))
-    .child(themePicker(t, false))
+    .child(themePicker(t, false, all, layoutNames))
     .child(div().pt(10).pb(6).text_size(12.5).font_medium().text_color(t.muted).child("Light"))
-    .child(themePicker(t, true))
+    .child(themePicker(t, true, all, layoutNames))
     .child(
       row(
         t,
