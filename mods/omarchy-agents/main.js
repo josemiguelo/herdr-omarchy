@@ -440,7 +440,7 @@ export default class Agents extends View {
         .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .when(this.hovered === a.address, el => el.child(pin))
-        .when(Boolean(when) && !squeezed, el => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - when))))
+        .when(Boolean(when) && !squeezed, el => el.child(div().flex_none().text_size(12).text_color(t.muted).child(duration(now - when))))
         .when(a.status !== "idle", el => el.child(this.status(t, a, byPriority && !isPinned)))
         .when(this.hovered === a.address || this.arming === a.address, el => el.child(this.closer(t, a.address, a.status)));
     };
@@ -463,23 +463,24 @@ export default class Agents extends View {
         .id(g.id)
         .px(8)
         .pt(6)
-        .h(26)
+        .h(28)
         .flex_none()
         .gap(6)
         .items_center()
-        .text_size(11)
+        .text_size(12.5)
+        .font_semibold()
         .cursor_pointer()
         .hover((s) => s.text_color(t.foreground))
         .on_click((_e, cx) => {
           open ? this.folded.add(g.id) : this.folded.delete(g.id);
           cx.notify();
         })
-        .child(div().truncate().text_color(statusColor(t, g.status) ?? t.dim).child((g.label ?? "").toLowerCase()))
-        .when(byPriority || !open, (el) => el.child(div().text_color(t.dim).child(String(g.members.length))))
+        .child(div().truncate().text_color(statusColor(t, g.status) ?? t.ansi4 ?? t.accent).child((g.label ?? "").toLowerCase()))
+        .when(byPriority || !open, (el) => el.child(div().text_color(t.foreground).child(String(g.members.length))))
         .child(div().flex_1())
         .when(!open, (el) => el
           .when(!byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
-          .child(svg("mods/omarchy-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
+          .child(svg("mods/omarchy-chrome/chevron-right.svg").size(12).flex_none().text_color(t.muted)));
     };
     const rows = collapsed
       ? list.flatMap(withKids)
@@ -496,18 +497,18 @@ export default class Agents extends View {
           h_flex()
             .pl(18)
             .pr(10)
-            .h(26)
+            .h(28)
             .flex_none()
             .items_center()
             .justify_between()
-            .child(div().text_size(11).text_color(t.dim).child(`agents ${list.length}`))
+            .child(div().text_size(13).font_semibold().text_color(t.accent).child(`agents ${list.length}`))
             .child(
               div()
                 .id("ag-sort")
-                .text_size(11)
+                .text_size(12)
                 .p(3)
                 .rounded(0)
-                .text_color(t.dim)
+                .text_color(t.muted)
                 .hover((s) => s.bg(t.foreground + "14").text_color(t.foreground))
                 .on_click(() => openOverlay({ frame: "none", mod: "omarchy-agents", kind: "popup", width: 200, height: 140, props: { sortMenu: true } }))
                 .tooltip(`Sort agents: ${sort.label}`)

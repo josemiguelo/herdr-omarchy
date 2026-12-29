@@ -114,11 +114,11 @@ export default class OmarchyBar extends View {
         .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click(() => run("mod.open", { name: "omarchy-picker" }))
         .child(svg("mods/omarchy-chrome/search.svg").size(14))))
       .when(Boolean(space), (el) => el.child(sep())
-        .child(div().flex_none().text_color(t.foreground).child(space.name))
+        .child(div().flex_none().text_size(14.5).font_semibold().text_color(t.foreground).child(space.name))
         // The focused terminal may have moved away from the folder its space was named after.
-        .when(Boolean(here) && here !== space.name, (e) => e.child(div().flex_none().ml(8).text_color(t.muted).child(here)))
-        .when(Boolean(space.branch), (e) => e.child(div().flex_none().ml(8).text_color(t.dim).child(space.branch)))
-        .when(Boolean(space.machine), (e) => e.child(div().flex_none().ml(8).text_color(t.dim).child(`@${space.machine}`))));
+        .when(Boolean(here) && here !== space.name, (e) => e.child(div().flex_none().ml(8).text_size(13).text_color(t.muted).child(here)))
+        .when(Boolean(space.branch), (e) => e.child(div().flex_none().ml(8).text_size(13).text_color(t.dim).child(space.branch)))
+        .when(Boolean(space.machine), (e) => e.child(div().flex_none().ml(8).text_size(13).text_color(t.dim).child(`@${space.machine}`))));
   }
 
   right(row, t) {

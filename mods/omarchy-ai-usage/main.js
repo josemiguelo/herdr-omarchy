@@ -250,16 +250,16 @@ export default class AiUsage extends View {
       const u = shared(keyOf(s.id));
       const stale = (idle && !s.always) || isStale(u);
       const ws = current(u).slice(0, 2);
-      return h_flex().h(19).gap(6).items_center().flex_none()
-        .child(this.icon(s, 13, stale))
+      return h_flex().h(22).gap(6).items_center().flex_none()
+        .child(this.icon(s, 14, stale))
         .when(Boolean(s.model), el => el.child(div().w(112).flex_none().truncate().font_semibold().text_color(stale ? t.dim : t.foreground).child(s.model)))
         .when(Boolean(s.note) || !ws.length, el => el.child(div().text_color(t.dim).child(s.note ?? (u?.error ? "no data" : u?.fetched ? "no limits" : "…"))))
         .children(ws.map(w => h_flex().gap(4).items_center().flex_none()
           .child(div().w(70).child(meter(w, stale, t, 5)))
-          .child(div().w(28).text_color(stale ? t.dim : w.used >= 80 ? color(w, stale, t) : t.muted).child(`${w.used}%`))
-          .child(div().w(78).flex_none().whitespace_nowrap().text_size(11).text_color(!stale && w.used >= 80 ? color(w, stale, t) : t.dim).child(timeLeft(w)))));
+          .child(div().w(32).text_color(stale ? t.dim : w.used >= 80 ? color(w, stale, t) : t.muted).child(`${w.used}%`))
+          .child(div().w(84).flex_none().whitespace_nowrap().text_size(12).text_color(!stale && w.used >= 80 ? color(w, stale, t) : t.muted).child(timeLeft(w)))));
     });
-    return this.clickable(this.shell(h_flex())).pl(12).pr(8).gap(12).text_size(11.8).child(v_flex().gap(2).children(rows));
+    return this.clickable(this.shell(h_flex())).pl(12).pr(8).gap(12).text_size(13).child(v_flex().gap(2).children(rows));
   }
 
   // The icon, then each window (5 hours, then 7 days) as a pie of what's used, the percent and
@@ -273,12 +273,12 @@ export default class AiUsage extends View {
       const win = (w) => {
         const c = color(w, stale, t, s);
         return h_flex().id(`usage-${s.id}-${w.short}`).gap(4).items_center().flex_none().tooltip(`${w.long}: ${resets(w)}`)
-          .child(pie(w, c, t, 13))
-          .child(div().whitespace_nowrap().text_color(stale || w.used >= 80 ? c : t.muted).child(`${w.used}%`))
-          .when(Boolean(w.resets_at), el => el.child(div().whitespace_nowrap().text_size(10).text_color(t.dim).child(timeLeft(w))));
+          .child(pie(w, c, t, 15))
+          .child(div().whitespace_nowrap().text_color(stale || w.used >= 80 ? c : t.foreground).child(`${w.used}%`))
+          .when(Boolean(w.resets_at), el => el.child(div().whitespace_nowrap().text_size(12).text_color(t.muted).child(timeLeft(w))));
       };
       return h_flex().gap(6).items_center().flex_none()
-        .child(this.icon(s, 12, stale))
+        .child(this.icon(s, 14, stale))
         // Pi's model. An account's name or plan is only in the popup.
         .when(Boolean(s.model), el => el.child(div().whitespace_nowrap().text_color(stale ? t.dim : t.foreground).child(s.model)))
         .when(Boolean(s.note) || !first, el => el.child(div().whitespace_nowrap().text_color(t.dim).child(s.note ?? (u?.error ? "no data" : u?.fetched ? "no limits" : "…"))))
@@ -289,7 +289,7 @@ export default class AiUsage extends View {
     const sep = i => div().id(`usage-sep-${i}`).flex_none().text_color(t.border).child("│");
     // Only the meters open the popup; the empty rest of the block drags the window.
     return this.shell(h_flex()).justify_end().px(10).child(this.clickable(h_flex().id("usage").h_full().items_center()
-      .gap(10).text_size(11).children(segs.flatMap((seg, i) => (i ? [sep(i), seg] : [seg])))));
+      .gap(10).text_size(13).children(segs.flatMap((seg, i) => (i ? [sep(i), seg] : [seg])))));
   }
 
   details() {
