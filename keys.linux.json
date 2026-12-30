@@ -1,5 +1,8 @@
 {
   "global": {
     "ctrl-alt-shift-s": "mod.open:scratch"
+  },
+  "layout:omarchy": {
+    "ctrl-shift-j": "omarchy-bar.switch"
   }
 }

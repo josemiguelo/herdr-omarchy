@@ -11,6 +11,7 @@
     "cmd-w": "omarchy-close.tab",
     "cmd-shift-w": "omarchy-close.pane",
     "cmd-ctrl-t": "mod.open:omarchy-themes",
-    "cmd-ctrl-w": "omarchy-bar.next-wallpaper"
+    "cmd-ctrl-w": "omarchy-bar.next-wallpaper",
+    "cmd-ctrl-j": "omarchy-bar.switch"
   }
 }

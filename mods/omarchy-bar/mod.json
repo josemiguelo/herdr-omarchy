@@ -1,3 +1,11 @@
 {
-  "place": "none"
+  "place": "none",
+  "palette": [
+    {
+      "title": "Switch agent or worktree",
+      "command": "omarchy-bar.switch",
+      "group": "Tab",
+      "words": "switcher expose overview jump go"
+    }
+  ]
 }

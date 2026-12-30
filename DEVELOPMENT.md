@@ -11,6 +11,8 @@ Each folder under `mods/` is a self-contained Herdr mod, with its own copy of ev
 | Theme colors | `themes/*.json` |
 | Theme wallpapers | `backgrounds/omarchy/<theme>/` |
 | Wallpaper follows theme, next-wallpaper key | `mods/omarchy-bar/main.js` |
+| Switcher: cards, and its keys and highlight | `mods/omarchy-switcher/main.js`, `mods/omarchy-switcher/pick.js` |
+| Switcher: what is in it, its numbers, going there | `mods/omarchy-bar/go.js`, `mods/omarchy-bar/main.js` |
 | Theme picker | `mods/omarchy-themes/main.js` |
 | Commit graph table, header, Manygit list | `mods/omarchy-changes/graph/graph.js` |
 | Git commands, parsing, menus, dialogs | `mods/omarchy-changes/graph/git.js` |
