@@ -14,7 +14,7 @@ const FIXED = {
   "omarchy-tabs.tab-prev": ["Tabs", "Previous running tab"],
   "omarchy-tabs.reopen": ["Tabs", "Reopen closed tab"],
   "pane.close": ["Panes", "Close pane"], "pane.zoom": ["Panes", "Zoom pane"],
-  "omarchy-bar.switch": ["Agents", "Switch agent or worktree"],
+  "omarchy-bar.switch": ["Agents", "Switch terminal"],
   "agent.next": ["Agents", "Next agent"], "agent.prev": ["Agents", "Previous agent"],
   "terminal.open": ["Terminal", "New terminal"], "terminal.copy": ["Terminal", "Copy"],
   "terminal.paste": ["Terminal", "Paste"], "terminal.paste_image": ["Terminal", "Paste image"],

@@ -2,7 +2,7 @@
   "place": "none",
   "palette": [
     {
-      "title": "Switch agent or worktree",
+      "title": "Switch terminal",
       "command": "omarchy-bar.switch",
       "group": "Tab",
       "words": "switcher expose overview jump go"

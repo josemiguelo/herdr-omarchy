@@ -7,8 +7,8 @@ const rows = [row(['a1', 1], ['a2', 2], ['a4', 4]), row(['w1', 1], ['w2', 2])];
 const keys = (state, ...list) => list.reduce((s, key) => press(s, rows, key).state, state);
 
 test('opens on the previous terminal, and each row on its last one', () => {
-  assert.deepEqual(start(rows, { now: 'a2', back: 'w2', agent: 'a2', worktree: 'w2' }), { row: 1, at: ['a2', 'w2'] });
-  assert.deepEqual(start(rows, { now: 'w1', back: 'w2', agent: 'a4', worktree: 'w1' }), { row: 1, at: ['a4', 'w2'] });
+  assert.deepEqual(start(rows, { now: 'a2', back: 'w2', agent: 'a2', other: 'w2' }), { row: 1, at: ['a2', 'w2'] });
+  assert.deepEqual(start(rows, { now: 'w1', back: 'w2', agent: 'a4', other: 'w1' }), { row: 1, at: ['a4', 'w2'] });
 });
 
 test('without a previous one, opens on the other kind, or beside the only kind there is', () => {
@@ -53,7 +53,7 @@ test('a card that closes meanwhile gives up the highlight, and an emptied row to
   assert.equal(press(settle(at, [[], []]), [[], []], 'enter'), null);
 });
 
-test('a worktree is called after its repo', () => {
+test('a tab named after its repo and the space is called after the repo', () => {
   assert.equal(repoName('loadouts my-change', 'my-change'), 'loadouts');
   assert.equal(repoName('api', 'my-change'), 'api');
   assert.deepEqual(['loadouts', 'herdr-omarchy', 'x', '…'].map(initials), ['LO', 'HO', 'X', '?']);

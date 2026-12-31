@@ -4,7 +4,7 @@ import { spaces, theme, run, window, props, layout, shared, setShared, focused, 
 import { matchWallpaper, nextWallpaper, desktopDirectory, setZoomBorder, ZOOM_BORDER } from "./wallpaper.js";
 import { alive, assign, destinations, visit } from "./go.js";
 
-// space id -> { agents, worktrees }: the address of each number in the switcher.
+// space id -> { agents, others }: the address of each number in the switcher.
 const SLOTS = "omarchy-bar.slots";
 
 const own = (el) => el.on_mouse_down("left", (_e, cx) => cx.stop_propagation());
@@ -69,13 +69,13 @@ export default class OmarchyBar extends View {
     return this.left(row, t);
   }
 
-  // Numbers the shown space's agents and worktrees, and notes where the focus is.
+  // Numbers the shown space's agents and other terminals, and notes where the focus is.
   track(list) {
     const space = list.find((s) => s.active);
     if (!space) return null;
     const to = destinations(space, { agents: agents(), panes: panes(), terminals: terminals() });
     const saved = shared(SLOTS) ?? {};
-    const slots = { agents: assign(saved[space.id]?.agents, to.agents), worktrees: assign(saved[space.id]?.worktrees, to.worktrees) };
+    const slots = { agents: assign(saved[space.id]?.agents, to.agents), others: assign(saved[space.id]?.others, to.others) };
     const open = new Set(list.map((s) => s.id));
     const next = { ...Object.fromEntries(Object.entries(saved).filter(([id]) => open.has(id))), [space.id]: slots };
     if (JSON.stringify(next) !== JSON.stringify(saved)) setShared(SLOTS, next);
@@ -86,7 +86,7 @@ export default class OmarchyBar extends View {
   // The switcher (omarchy-switcher), over the whole window; the same key closes it.
   openSwitcher(here) {
     if (this.switcher) return void closeOverlay(this.switcher);
-    if (![...here.slots.agents, ...here.slots.worktrees].some(Boolean)) return void notify({ title: "No agents or worktrees in this space" });
+    if (![...here.slots.agents, ...here.slots.others].some(Boolean)) return void notify({ title: "No terminals in this space" });
     this.switcher = openOverlay({ mod: "omarchy-switcher", kind: "dialog", frame: "none", width: 1, height: 1, props: { ...here.trail } });
   }
 

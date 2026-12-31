@@ -70,7 +70,7 @@ It copies the layout, mods, themes and wallpapers to `~/.config/herdr-app`, remo
 | Key | On macOS also | Action |
 | --- | --- | --- |
 | `alt-shift-left` / `alt-shift-right` | | Previous / next tab with a working or blocked agent; every tab when no other has one |
-| `ctrl-shift-j` | `cmd-ctrl-j` (instead) | The switcher: this space's agents and worktrees as two rows of big cards. Arrows or `h` `j` `k` `l` move, Enter goes, a digit goes to that number in the row, `n` moves to the next agent that needs you. A row wider than the window scrolls. It opens on the terminal you were in before |
+| `ctrl-shift-j` | `cmd-ctrl-j` (instead) | The switcher: this space's terminals as two rows of big cards, agents and everything else. Arrows or `h` `j` `k` `l` move, Enter goes, a digit goes to that number in the row, `n` moves to the next agent that needs you. A row wider than the window scrolls. It opens on the terminal you were in before |
 | `ctrl-alt-shift-t` | | Reopen the last closed tab, with its agents resumed |
 | `ctrl-shift-w` | `cmd-w` | Close the tab. The last one leaves a new shell, so the space stays |
 | `ctrl-shift-x` or `alt-escape` | `cmd-shift-w` | Close the pane, the same way |
@@ -82,7 +82,7 @@ It copies the layout, mods, themes and wallpapers to `~/.config/herdr-app`, remo
 | | `cmd-ctrl-t` | Pick a theme |
 | | `cmd-ctrl-w` | Change to the theme's next wallpaper |
 
-The switcher's worktrees are the tabs whose terminal has the label `herdr-open.worktree` (`hc label <terminal> herdr-open.worktree=<folder>`; my dotfiles' `herdr-open tab` sets it). Its key needs the top bar shown (Settings > Layout).
+The switcher's second row has every pane that isn't an agent, however it was opened. Its key needs the top bar shown (Settings > Layout).
 
 To change a key, open the Keybindings list, click the key and press the new one. Herdr tells you when another action already uses it. Installing again keeps your keys.
 

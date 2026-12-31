@@ -1,11 +1,11 @@
-// Which card is highlighted. Rows are [agents, worktrees], each a list of { address, number }, and an agent's status.
+// Which card is highlighted. Rows are [agents, others], each a list of { address, number }, and an agent's status.
 
 const has = (row, address) => row.some((c) => c.address === address);
 
 // Opens on the terminal the person was in before, so Enter goes back to it. Without one, on the
 // other kind than the current terminal. `at` keeps each row's own place.
-export function start(rows, { now, back, agent, worktree }) {
-  const at = rows.map((row, i) => [back, [agent, worktree][i], row[0]?.address].find((a) => a && has(row, a)) ?? null);
+export function start(rows, { now, back, agent, other: last }) {
+  const at = rows.map((row, i) => [back, [agent, last][i], row[0]?.address].find((a) => a && has(row, a)) ?? null);
   const other = has(rows[0], now) ? 1 : 0;
   const was = back === now ? -1 : rows.findIndex((row) => has(row, back));
   const row = was >= 0 ? was : rows[other].length ? other : 1 - other;
@@ -25,7 +25,7 @@ export function settle(state, rows) {
   return { row: rows[state.row].length || !rows[1 - state.row].length ? state.row : 1 - state.row, at };
 }
 
-// The next agent that needs the person, after the highlighted one; from the worktrees, that one counts too.
+// The next agent that needs the person, after the highlighted one; from the other row, that one counts too.
 function waiting(state, agents) {
   const from = Math.max(0, agents.findIndex((c) => c.address === state.at[0])) + (state.row === 0 ? 1 : 0);
   return [...agents.slice(from), ...agents.slice(0, from)].find((c) => c.status === "blocked");

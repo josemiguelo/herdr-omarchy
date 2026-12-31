@@ -1,4 +1,4 @@
-// The shown space's agents and worktrees as two rows of big cards. omarchy-bar opens it
+// The shown space's terminals as two rows of big cards: agents, then everything else. omarchy-bar opens it
 // (its switch command), with where the person has been in `props()`, and goes to the card
 // picked here. The numbers are the bar's, and stay when another card goes.
 // Nothing here waits: Herdr's live data draws the cards, and the changed files, the one
@@ -10,7 +10,6 @@ import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { agents, closeOverlay, exec, panes, props, run, shared, spaces, terminals, theme } from "herdr";
 import { initials, press, repoName, settle, start } from "./pick.js";
 
-const WORKTREE = "herdr-open.worktree";
 const CARD = { width: 172, height: 164 }, GAP = 12, PAD = 20;
 const BARS = ["▂▅▃", "▃▇▅", "▅▄▇", "▇▂▅", "▅▃▂", "▃▅▃"];
 const WORDS = { working: "working", blocked: "needs you", done: "done", idle: "idle" };
@@ -29,13 +28,13 @@ export default class Switcher extends View {
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.scrolls = [ScrollHandle.new(), ScrollHandle.new()];
-    // Worktree folder -> how many files changed; null when git couldn't say.
+    // Git folder -> how many files changed; null when git couldn't say.
     this.changed = {};
     this.state = start(this.rows(), props() ?? {});
     this.reveal();
     this.handle.focus();
     const machine = spaces().find((s) => s.active)?.machine ?? null;
-    for (const { folder } of this.rows()[1]) {
+    for (const folder of new Set(this.rows()[1].filter((c) => c.git).map((c) => c.folder))) {
       cx.spawn(async (cx) => {
         const r = await exec("git", ["--no-optional-locks", "status", "--porcelain"], { cwd: folder, on: machine, timeout: 5000 }).catch(() => null);
         this.changed[folder] = r?.code === 0 ? r.stdout.split("\n").filter(Boolean).length : null;
@@ -65,9 +64,14 @@ export default class Switcher extends View {
         const title = (c.pane?.title ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
         return { ...c, program, status: status === "error" ? "blocked" : status, name: c.pane ? program?.name ?? c.address : `↳ ${c.terminal.name ?? program?.name ?? c.address}`, about: !title || title === program?.name || title === c.address ? space.tabs.find((t) => t.id === c.pane?.tab)?.name ?? "" : title };
       }),
-      cards(slots.worktrees).map((c) => {
+      cards(slots.others).map((c) => {
         const tab = space.tabs.find((t) => t.id === c.pane?.tab);
-        return { ...c, folder: c.terminal.labels[WORKTREE], name: repoName(tab?.name ?? c.address, space.name) };
+        const label = c.pane?.name || repoName(tab?.name || c.address, space.name);
+        const program = c.pane?.program;
+        const name = program?.name || label;
+        // A tab nobody named is called after its program: its folder says more.
+        const about = label === name ? c.pane?.cwd?.split("/").filter(Boolean).pop() ?? "" : label;
+        return { ...c, program, name, about, folder: c.pane?.cwd, git: Boolean(c.pane?.cwd && c.pane.branch) };
       }),
     ];
   }
@@ -97,8 +101,8 @@ export default class Switcher extends View {
       .child(WORDS[status] ?? "");
   }
 
-  files(t, folder) {
-    const n = this.changed[folder];
+  files(t, { folder, git }) {
+    const n = git ? this.changed[folder] : undefined;
     const text = n === undefined ? "" : n === null ? "git failed" : n === 0 ? "clean" : `${n} changed`;
     return div().h(18).text_size(12).text_color(n ? t.foreground : t.dim).child(text);
   }
@@ -107,7 +111,8 @@ export default class Switcher extends View {
     const on = this.state.row === row && this.state.at[row] === c.address;
     const waits = c.status === "blocked";
     const tile = t[TILES[(c.number - 1) % TILES.length]];
-    const picture = row === 1
+    // A program without an icon has its initials; an agent, an empty square.
+    const picture = row === 1 && !c.program?.icon
       ? div().size(64).flex().items_center().justify_center().bg(tile).text_color(t.background).text_size(24).font_bold().child(initials(c.name))
       : !c.program?.icon ? div().size(64)
         : c.program.tint ? svg(c.program.icon).size(64).text_color(t.foreground) : image(large(c.program.icon)).size(64);
@@ -123,8 +128,8 @@ export default class Switcher extends View {
       .when(c.address === props()?.now, (el) => el.child(div().absolute().top(on ? 4 : 6).right(on ? 7 : 9).text_size(10.5).text_color(t.dim).child("here")))
       .child(picture)
       .child(div().mt(8).max_w(CARD.width - 24).truncate().text_size(14).font_semibold().text_color(t.foreground).child(c.name))
-      .child(div().h(16).max_w(CARD.width - 24).truncate().text_size(11).text_color(t.muted).child(row === 0 ? c.about : ""))
-      .child(row === 0 ? this.status(t, c.status) : this.files(t, c.folder));
+      .child(div().h(16).max_w(CARD.width - 24).truncate().text_size(11).text_color(t.muted).child(c.about))
+      .child(row === 0 ? this.status(t, c.status) : this.files(t, c));
   }
 
   row(t, title, cards, row, none) {
@@ -162,6 +167,6 @@ export default class Switcher extends View {
       .child(surface(t, v_flex()).id("switcher-cards").w(most * CARD.width + (most - 1) * GAP + 2 * PAD + 4).max_w_full().p(PAD).gap(18)
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .child(this.row(t, "AGENTS", rows[0], 0, "No agents in this space"))
-        .child(this.row(t, "WORKTREES", rows[1], 1, "No worktrees in this space")));
+        .child(this.row(t, "EVERYTHING ELSE", rows[1], 1, "Nothing else in this space")));
   }
 }
